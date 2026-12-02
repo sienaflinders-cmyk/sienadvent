@@ -38,5 +38,12 @@ Fonts: Patrick Hand (wordmark, bubbles, numbers, quotes); Nunito 400/700/800 (UI
 ## Tests (Vitest)
 Unlock logic around 07:00 London (mocked clock, incl. GMT) · picker never repeats per friend for days 3–25 · slots.json covers 3–25 exactly once.
 
+## Decisions (2 Dec)
+- No domain → Studio will be a **second Worker** (same code + same KV, `ROLE=studio`) on its own workers.dev address, locked entirely by Cloudflare Access. The friends' Worker returns 404 for /studio.
+- Test clock ("pretend it's 3 Dec") applies to **Siena's own code only**, never Kako's. Remove before Thu 07:00.
+- `design-handoff/reference/` is git-ignored (contains friend names).
+- Live: https://sienadvent.sienaflinders.workers.dev · Repo: github.com/sienaflinders-cmyk/sienadvent (private).
+- Screenshots via the built-in browser pane at 390×844 (no Playwright MCP).
+
 ## Status
-- [ ] a scaffold + hello deploy · [ ] b house + Siena · [ ] c arrival + bubbles · [ ] d windows/opening/reveal · [ ] e Worker API + KV + tests · [ ] f invites + PWA · [ ] g Studio + Access · [ ] h final deploy + Kako checklist
+- [x] a scaffold + hello deploy · [ ] b house + Siena · [ ] c arrival + bubbles · [ ] d windows/opening/reveal · [ ] e Worker API + KV + tests · [ ] f invites + PWA · [ ] g Studio + Access · [ ] h final deploy + Kako checklist
