@@ -5,12 +5,17 @@ import Controls from '../stage/Controls';
 import Sky from '../scene/Sky';
 import WeatherLayer from '../scene/WeatherLayer';
 import Bubble from './Bubble';
+import Burst from './Burst';
+import Reveal from './Reveal';
+import Toast from './Toast';
 import { DOOR, FIT, camTransform } from '../stage/camera';
-import { useCamera, GLIDE_MS } from '../stage/useCamera';
+import { useCamera } from '../stage/useCamera';
 import { useDesignScale } from '../stage/useDesignScale';
 import { barInk, SKY, weatherFor, type Weather } from '../scene/scene';
 import { countdown, greetingLine, salutation, type TimeOfDay } from '../../shared/picker';
-import { INTRO, SLOTS } from '../../shared/content';
+import { INTRO, slotCentre } from '../../shared/content';
+import { loadOpened, saveOpened } from '../openedStore';
+import { fetchQuote } from '../quotes';
 import type { Pose } from '../siena/Siena';
 import '../stage/stage.css';
 
@@ -31,6 +36,9 @@ export type CalendarProps = {
 };
 
 type Phase = 'arrive' | 'greet' | 'explore';
+/** Window-opening steps (DoorOpening.dc.html). */
+type Seq = 'idle' | 'opening' | 'burst' | 'reveal';
+const DEEP_EASE = 'cubic-bezier(.55,0,.25,1)';
 
 // The whole friend-facing screen: arrival, bubbles, the house you can move around.
 export default function Calendar({ name, today, tod, weather, intro, onIntroDone }: CalendarProps) {
@@ -39,7 +47,19 @@ export default function Calendar({ name, today, tod, weather, intro, onIntroDone
   const [phase, setPhase] = useState<Phase>('arrive');
   const [doorOpen, setDoorOpen] = useState(false);
   const [bi, setBi] = useState(0);
+  const [opened, setOpened] = useState(() => loadOpened(name));
+  const [seq, setSeq] = useState<Seq>('idle');
+  const [fade, setFade] = useState(0);
+  const [revealDay, setRevealDay] = useState<number | null>(null);
+  const [quote, setQuote] = useState('');
+  const [wig, setWig] = useState<number | null>(null);
+  const [toast, setToast] = useState<string | null>(null);
   const timers = useRef<number[]>([]);
+  const toastTimer = useRef<number | undefined>(undefined);
+  const wigTimer = useRef<number | undefined>(undefined);
+  useEffect(() => () => { clearTimeout(toastTimer.current); clearTimeout(wigTimer.current); }, []);
+  // Changing friend (e.g. Studio preview) loads that friend's opened windows.
+  useEffect(() => setOpened(loadOpened(name)), [name]);
 
   const later = (f: () => void, ms: number) => timers.current.push(window.setTimeout(f, ms));
   const clear = () => { timers.current.forEach(clearTimeout); timers.current = []; };
@@ -52,6 +72,10 @@ export default function Calendar({ name, today, tod, weather, intro, onIntroDone
     setPhase('arrive');
     setDoorOpen(false);
     setBi(0);
+    setSeq('idle');
+    setFade(0);
+    setRevealDay(null);
+    setToast(null);
     later(() => setDoorOpen(true), 900);
     later(() => setPhase('greet'), 2100);
   };
@@ -60,10 +84,66 @@ export default function Calendar({ name, today, tod, weather, intro, onIntroDone
   const leaveIntro = () => { if (intro) onIntroDone?.(); };
 
   const toWindow = (day: number, sc: number) => {
-    const sl = SLOTS.find((s) => s.sketchDay === day);
-    if (!sl) return;
-    const y = sl.top + 40; // window centre
-    camera.go({ s: sc, tx: 195 - sl.cx * sc, ty: 300 - y * sc });
+    const w = slotCentre(day);
+    if (w) camera.go({ s: sc, tx: 195 - w.x * sc, ty: 300 - w.y * sc });
+  };
+
+  // Show a window's quote card (fetches the quote first).
+  const showReveal = (day: number) => {
+    setQuote('');
+    setRevealDay(day);
+    fetchQuote(day).then(setQuote, () => setQuote(''));
+  };
+
+  // Tap on a window. Locked: wiggle + toast. Opened: show its card again.
+  // Today / catch-up: the full opening sequence.
+  const pick = (day: number) => {
+    if (camera.wasDrag() || seq !== 'idle') return;
+    if (day > today) {
+      setWig(day);
+      setToast('Not yet! Window ' + day + ' opens on ' + day + ' December at 7am.');
+      clearTimeout(wigTimer.current); wigTimer.current = window.setTimeout(() => setWig(null), 650);
+      clearTimeout(toastTimer.current); toastTimer.current = window.setTimeout(() => setToast(null), 2800);
+      return;
+    }
+    leaveIntro();
+    setPhase('explore');
+    setToast(null);
+    if (opened[day]) { showReveal(day); return; }
+    openWindow(day);
+  };
+
+  // DoorOpening.dc.html: the window sits at design point (195, 420) at zoom 2,
+  // sashes open -> 0.45 s rays + sparkles -> 0.65 s zoom to 4.6 -> 1.5 s fade -> 2 s reveal.
+  const openWindow = (day: number) => {
+    const w = slotCentre(day);
+    if (!w) return;
+    const near = { s: 2.0, tx: 195 - w.x * 2.0, ty: 420 - w.y * 2.0 };
+    const deep = { s: 4.6, tx: 195 - w.x * 4.6, ty: 420 - w.y * 4.6 };
+    const cur = camera.current();
+    const far = Math.abs(cur.s - near.s) > 0.01 || Math.abs(cur.tx - near.tx) > 2 || Math.abs(cur.ty - near.ty) > 2;
+    const lead = far ? 900 : 0;
+    clear();
+    setSeq('opening');
+    if (far) camera.go(near, 900);
+    later(() => {
+      setOpened((o) => { const next = { ...o, [day]: true }; saveOpened(name, next); return next; });
+      setQuote('');
+      fetchQuote(day).then(setQuote, () => setQuote(''));
+    }, lead);
+    later(() => setSeq('burst'), lead + 450);
+    later(() => camera.go(deep, 1300, DEEP_EASE), lead + 650);
+    later(() => setFade(1), lead + 1500);
+    later(() => { setRevealDay(day); setSeq('reveal'); }, lead + 2000);
+  };
+
+  // "Back to the house": fade back and zoom out to the whole house.
+  const closeReveal = () => {
+    clear();
+    setRevealDay(null);
+    setSeq('idle');
+    setFade(0);
+    camera.go(FIT, 900);
   };
   const explore = () => { leaveIntro(); setPhase('explore'); toWindow(today, 1.7); };
   const whole = () => { leaveIntro(); setPhase('explore'); camera.go(FIT); };
@@ -80,14 +160,16 @@ export default function Calendar({ name, today, tod, weather, intro, onIntroDone
       <div className="stage" style={{ width: 390, height, transform: `scale(${k})`, background: sky, transition: 'background 1.2s' }}>
         <Sky tod={tod} />
         <div style={{ position: 'absolute', inset: 0, touchAction: 'none', cursor: 'grab' }} {...camera.handlers}>
-          <div style={{ position: 'absolute', left: 0, top: 0, width: 600, height: 860, transformOrigin: '0 0', transform: camTransform(c), transition: c.anim ? `transform ${GLIDE_MS / 1000}s cubic-bezier(.45,0,.2,1)` : 'none' }}>
+          <div style={{ position: 'absolute', left: 0, top: 0, width: 600, height: 860, transformOrigin: '0 0', transform: camTransform(c), transition: c.tr }}>
             <Ground spill={doorOpen ? 0.7 : 0} />
             <div style={{ position: 'absolute', left: 0, top: 0 }}>
-              <House today={today} doorOpen={doorOpen} chrOut={chrOut} pose={pose} onDoor={() => { if (!camera.wasDrag()) arrive(); }} />
+              <House today={today} opened={opened} wig={wig} doorOpen={doorOpen} chrOut={chrOut} pose={pose} onPick={pick} onDoor={() => { if (!camera.wasDrag() && seq === 'idle') arrive(); }} />
             </div>
           </div>
         </div>
         <WeatherLayer weather={wx} />
+        {seq === 'burst' && <Burst />}
+        <div style={{ position: 'absolute', inset: 0, background: '#FAF5ED', pointerEvents: 'none', opacity: fade, transition: 'opacity .5s ease' }} aria-hidden="true" />
         <div style={{ position: 'absolute', left: 0, right: 0, top: 0, padding: '18px 16px 10px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', pointerEvents: 'none' }}>
           <div style={{ fontFamily: "'Patrick Hand', cursive", fontSize: 30, lineHeight: 1, color: barInk(tod) }}>Sienadvent</div>
           <div style={{ background: '#FFFDF8', border: '2px solid #53665A', color: '#53665A', borderRadius: 999, padding: '6px 14px', fontWeight: 800, fontSize: 14 }}>{today} December</div>
@@ -119,6 +201,8 @@ export default function Calendar({ name, today, tod, weather, intro, onIntroDone
             onWhole={whole}
           />
         ))}
+        {toast && <Toast text={toast} />}
+        {revealDay !== null && <Reveal day={revealDay} quote={quote} onClose={closeReveal} />}
       </div>
     </div>
   );

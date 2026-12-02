@@ -7,11 +7,12 @@ export const MIN_ZOOM = 0.45;
 export const MAX_ZOOM = 3.5;
 export const GLIDE_MS = 1200;
 
-type State = Cam & { anim: boolean };
+type State = Cam & { anim: boolean; tr: string };
+export const EASE = 'cubic-bezier(.45,0,.2,1)';
 type Pt = { x: number; y: number };
 
 export function useCamera(initial: Cam) {
-  const [cam, setCam] = useState<State>({ ...initial, anim: false });
+  const [cam, setCam] = useState<State>({ ...initial, anim: false, tr: 'none' });
   const ptrs = useRef(new Map<number, Pt>());
   const start = useRef<Pt>({ x: 0, y: 0 });
   const moved = useRef(false);
@@ -20,21 +21,27 @@ export function useCamera(initial: Cam) {
 
   useEffect(() => () => window.clearTimeout(animTimer.current), []);
 
-  const endAnimLater = () => {
+  const endAnimLater = (ms = GLIDE_MS) => {
     window.clearTimeout(animTimer.current);
-    animTimer.current = window.setTimeout(() => setCam((c) => ({ ...c, anim: false })), GLIDE_MS + 100);
+    animTimer.current = window.setTimeout(() => setCam((c) => ({ ...c, anim: false, tr: 'none' })), ms + 100);
   };
 
-  /** Glide to a camera position over 1.2 s. */
-  const go = useCallback((to: Cam) => { setCam({ ...to, anim: true }); endAnimLater(); }, []);
+  /** Glide to a camera position (default 1.2 s, Main.dc.html easing). */
+  const go = useCallback((to: Cam, ms = GLIDE_MS, ease = EASE) => {
+    setCam({ ...to, anim: true, tr: `transform ${ms / 1000}s ${ease}` });
+    endAnimLater(ms);
+  }, []);
   /** Jump to a camera position with no animation. */
-  const jump = useCallback((to: Cam) => setCam({ ...to, anim: false }), []);
+  const jump = useCallback((to: Cam) => { window.clearTimeout(animTimer.current); setCam({ ...to, anim: false, tr: 'none' }); }, []);
+  /** Where the camera is right now. */
+  const current = useRef(cam);
+  current.current = cam;
 
   const zoomAt = useCallback((px: number, py: number, f: number, anim = false) => {
     setCam((st) => {
       const s = Math.min(MAX_ZOOM, Math.max(MIN_ZOOM, st.s * f));
       const k = s / st.s;
-      return { s, tx: px - (px - st.tx) * k, ty: py - (py - st.ty) * k, anim };
+      return { s, tx: px - (px - st.tx) * k, ty: py - (py - st.ty) * k, anim, tr: anim ? `transform ${GLIDE_MS / 1000}s ${EASE}` : 'none' };
     });
     if (anim) endAnimLater();
   }, []);
@@ -62,7 +69,7 @@ export function useCamera(initial: Cam) {
       if (Math.abs(p.x - start.current.x) + Math.abs(p.y - start.current.y) > 8) moved.current = true;
       if (moved.current) {
         const dx = p.x - prev.x, dy = p.y - prev.y;
-        setCam((st) => ({ ...st, tx: st.tx + dx, ty: st.ty + dy, anim: false }));
+        setCam((st) => ({ ...st, tx: st.tx + dx, ty: st.ty + dy, anim: false, tr: 'none' }));
       }
       all.set(e.pointerId, p);
       return;
@@ -85,7 +92,7 @@ export function useCamera(initial: Cam) {
   };
 
   return {
-    cam, go, jump, zoomAt,
+    cam, go, jump, zoomAt, current: () => current.current,
     /** True if the last touch was a drag or pinch, so it shouldn't count as a tap. */
     wasDrag: () => moved.current,
     handlers: { onPointerDown, onPointerMove, onPointerUp, onPointerCancel: onPointerUp, onPointerLeave: onPointerUp, onWheel },

@@ -23,3 +23,6 @@ One line per new idea, in plain English.
 - **Pointer events:** one finger moving = pan, two fingers = pinch (zoom by how much the gap between them changed); a move of more than 8 px means "drag", not "tap".
 - **localStorage:** a small notebook each phone keeps for a website; we write "intro seen" there per friend, so the 6 bubbles only show once.
 - **overflow: clip vs hidden:** "hidden" still lets the browser scroll a box by itself (it slid sideways when a button got focus); "clip" forbids any scrolling.
+- **State machine:** opening a window is a fixed list of steps (opening → burst → reveal) with one variable saying which step we're on, so taps in the middle are simply ignored.
+- **Camera maths:** to put a window at a spot on screen, set the house's offset to (spot − window position × zoom); zooming "into" the window is the same sum with a bigger zoom.
+- **Empty is a state too:** a day without a quote yet showed empty quote marks, so the card now just leaves the quote out (Studio will warn Siena about empty days).

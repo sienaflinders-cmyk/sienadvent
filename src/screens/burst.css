@@ -1,0 +1,3 @@
+/* From DoorOpening.dc.html. The sparkle class is renamed .spark (was .spk) so it can't clash with Siena's .spk. */
+.rays{animation:rays 1.6s cubic-bezier(.2,.9,.3,1) both}@keyframes rays{from{transform:scale(.1) rotate(-40deg);opacity:0}40%{opacity:1}to{transform:scale(1.6) rotate(20deg);opacity:.9}}
+.spark{position:absolute;left:191px;top:416px;width:9px;height:9px;background:#D9BE91;border:1.5px solid #2E2724;transform:rotate(45deg);animation:fly 1.3s cubic-bezier(.2,.8,.3,1) both}@keyframes fly{from{transform:translate(0,0) rotate(45deg) scale(.3);opacity:0}30%{opacity:1}to{transform:translate(var(--dx),var(--dy)) rotate(225deg) scale(1);opacity:0}}

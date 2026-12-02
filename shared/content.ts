@@ -19,3 +19,10 @@ export const INTRO = introJson;
 
 export const FIRST_DAY = 3;
 export const LAST_DAY = 25;
+
+/** Centre of a window on the 600x860 house, as used by the camera (Main.dc.html). */
+export function slotCentre(day: number): { x: number; y: number } | null {
+  const sl = SLOTS.find((s) => s.sketchDay === day);
+  if (!sl) return null;
+  return { x: sl.cx, y: sl.top + (sl.shape === 'round' ? 24 : 40) };
+}
