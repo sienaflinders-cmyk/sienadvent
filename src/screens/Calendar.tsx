@@ -8,6 +8,8 @@ import Bubble from './Bubble';
 import Burst from './Burst';
 import Reveal from './Reveal';
 import Toast from './Toast';
+import IosInstallGuide from '../install/IosInstallGuide';
+import { dismissIosGuide, shouldShowIosGuide } from '../install/ios';
 import { DOOR, FIT, camTransform } from '../stage/camera';
 import { useCamera } from '../stage/useCamera';
 import { useDesignScale } from '../stage/useDesignScale';
@@ -57,6 +59,7 @@ export default function Calendar({ name, openDay, tod, weather, intro, onIntroDo
   const [quote, setQuote] = useState('');
   const [wig, setWig] = useState<number | null>(null);
   const [toast, setToast] = useState<string | null>(null);
+  const [iosGuide, setIosGuide] = useState(shouldShowIosGuide);
   const timers = useRef<number[]>([]);
   const toastTimer = useRef<number | undefined>(undefined);
   const wigTimer = useRef<number | undefined>(undefined);
@@ -205,6 +208,9 @@ export default function Calendar({ name, openDay, tod, weather, intro, onIntroDo
           />
         ))}
         {toast && <Toast text={toast} />}
+        {iosGuide && phase === 'explore' && seq === 'idle' && !intro && (
+          <IosInstallGuide onClose={() => { dismissIosGuide(); setIosGuide(false); }} />
+        )}
         {revealDay !== null && <Reveal day={revealDay} quote={quote} onClose={closeReveal} />}
       </div>
     </div>

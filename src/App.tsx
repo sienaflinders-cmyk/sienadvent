@@ -1,15 +1,16 @@
 import { useEffect, useState } from 'react';
 import Calendar from './screens/Calendar';
+import CodeEntry from './screens/CodeEntry';
 import { hasSeenIntro, markIntroSeen } from './introSeen';
+import { useMe } from './useMe';
 import { useToday } from './useToday';
 import { londonParts } from '../shared/london';
 import { timeOfDay, type TimeOfDay } from '../shared/picker';
 import type { Weather } from './scene/scene';
 
-// The day comes from the Worker (/api/today). The friend's name comes from the
-// invite cookie in slice f; until then ?name= sets it.
-// Look-only test settings: ?tod=night&weather=Fog&intro=always
-// (?today= only changes the picture; the Worker still decides what can open.)
+// Who you are comes from the invite cookie (/api/me); which window is open
+// comes from the Worker (/api/today). Look-only test settings in the address
+// bar: ?tod=night&weather=Fog&intro=always
 const q = new URLSearchParams(location.search);
 
 function useClock() {
@@ -18,23 +19,29 @@ function useClock() {
   return now;
 }
 
+const Blank = () => <div style={{ width: '100vw', height: '100dvh', background: '#FAF5ED' }} />;
+
 export default function App() {
+  const me = useMe();
+  if (me.status === 'loading') return <Blank />;
+  if (me.status === 'out') return <CodeEntry badLink={q.get('invite') === 'invalid'} />;
+  return <Friend name={me.name} />;
+}
+
+function Friend({ name }: { name: string }) {
   const now = useClock();
   const server = useToday();
-  const name = q.get('name') ?? 'Siena';
   const tod = (q.get('tod') as TimeOfDay | null) ?? timeOfDay(londonParts(now).hour);
   const weather = (q.get('weather') as Weather | null) ?? undefined;
   const introParam = q.get('intro');
   const [seen, setSeen] = useState(() => hasSeenIntro(name));
   const intro = introParam === 'always' ? true : introParam === 'never' ? false : !seen;
 
-  if (!server) return <div style={{ width: '100vw', height: '100dvh', background: '#FAF5ED' }} />;
-  const openDay = q.get('today') ? Number(q.get('today')) : server.day;
-
+  if (!server) return <Blank />;
   return (
     <Calendar
       name={name}
-      openDay={openDay}
+      openDay={server.day}
       tod={tod}
       weather={weather}
       intro={intro}

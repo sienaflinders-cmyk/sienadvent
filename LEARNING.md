@@ -32,3 +32,10 @@ One line per new idea, in plain English.
 - **Tests:** small programs that check the logic with a pretend clock (e.g. 06:59:59 vs 07:00:00 on 3 Dec), so I know 07:00 works without waiting for it. Run them with `npm test`.
 - **Rate limit:** a cap of 60 API requests a minute per phone, so nobody can hammer the server.
 - **Rolling deploys:** for a few seconds after a deploy, some requests still hit the old version, so a brand-new route can briefly say "Not found".
+- **Invite code:** each friend's link ends in 6 random letters/digits (no 0/O/1/l/i so they're easy to type); those 6 characters are the key to their invite in KV.
+- **Cookie:** a tiny note the Worker asks the phone to keep and send back on every request. HttpOnly means the page's own code can't read it; it lasts 400 days.
+- **iPhone home-screen apps have their own cookie jar,** so the home-screen icon opens the friend's own /join link (via the per-invite manifest) to log in by itself on first launch.
+- **Web app manifest:** a small file that tells the phone the app's name, icon, colours and which page to open from the home screen.
+- **Service worker:** a helper script the phone keeps so the app opens fast and even offline; it must never answer /join or /api from its cache, or logging in would break.
+- **Test clock:** a setting that shifts time only for Siena's invite, so she can try tomorrow's window tonight without affecting anyone else.
+- **KV is "eventually consistent":** a new value can take up to a minute to reach every Cloudflare data centre.

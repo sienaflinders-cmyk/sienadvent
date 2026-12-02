@@ -53,10 +53,15 @@ Unlock logic around 07:00 London (mocked clock, incl. GMT) · picker never repea
 - KV `SIENADVENT` id 066d1dda583c4b0fb1b1719407d84cbe; keys `quote:<n>`, later `invite:<code>`, `settings`. Seeded day 3 via `node scripts/seed-quotes.mjs --remote` (don't re-run after Studio edits).
 - Worker: `worker/index.ts` (`handle(request, env, now)` is testable), `worker/api.ts`, rate limit binding `API_LIMIT` 60/min (keyed by IP until invites). Security headers on Worker responses + `public/_headers` for static files.
 - App: `src/useToday.ts` fetches /api/today and re-checks after 07:00 and on return to the app; `openDay` may be 2 (pre-launch) — the house shows day 3 but window 3 stays locked.
+- Invites: KV `invite:<six>` → {name, greetingName, tester?, disabled?, created} with metadata {name}. Link `/join/<slug>-<six>`. Make/keep with `node scripts/make-invites.mjs --remote --show Siena,Kako` (writes git-ignored invite-links.txt). Disable = set `disabled: true` in the invite JSON.
+- Cookie `sienadvent=<six>` HttpOnly Secure Lax 400 days. `/join/<code>` serves the app *at that URL* with Set-Cookie (so A2HS keeps the link); bad code → `/?invite=invalid` → CodeEntry. `POST /api/login {code}` → `{join}`. `/api/me` → {name}. Rate limits: API_LIMIT 60/min per invite, LOGIN_LIMIT 10/min per IP.
+- `/manifest.webmanifest` is made per invite by the Worker (start_url = own /join link). vite-plugin-pwa only builds the service worker (manifest: false); its navigateFallbackDenylist must keep /join, /api, /studio, /manifest.
+- **Test clock** (tester invites only = Siena): KV `settings.testOffsetSeconds`; `node scripts/test-clock.mjs --remote --to <ISO>` / `--off`. ON since 2 Dec night → MUST be `--off` before Thu 3 Dec 07:00.
+- Dev quirk: if the hidden browser pane shows a blank dev page, test with curl or the live site; `rm -rf node_modules/.vite` if Vite's deps really are stuck.
 - Opened windows: localStorage `sienadvent:opened:<name>`; intro: `sienadvent:introSeen:<name>`. Opening sequence lives in Calendar.tsx (`openWindow`), Burst/Reveal/Toast in src/screens.
 - Stage uses `overflow: clip` (hidden let focus scroll it sideways).
 - `shared/content.ts` imports content JSON (never friends.json).
 - If the dev page is blank: `rm -rf node_modules/.vite` and restart the dev server.
 
 ## Status
-- [x] a scaffold + hello deploy · [x] b house + Siena · [x] c arrival + bubbles + camera + sky/weather (test URL params in App.tsx: ?name ?today ?tod ?weather ?intro=always|never — keep for Studio preview, real name/day come from Worker in e/f) · [ ] c arrival + bubbles · [x] d windows/opening/reveal · [ ] e Worker API + KV + tests · [ ] f invites + PWA · [ ] g Studio + Access · [ ] h final deploy + Kako checklist
+- [x] a scaffold + hello deploy · [x] b house + Siena · [x] c arrival + bubbles + camera + sky/weather (test URL params in App.tsx: ?name ?today ?tod ?weather ?intro=always|never — keep for Studio preview, real name/day come from Worker in e/f) · [ ] c arrival + bubbles · [x] d windows/opening/reveal · [ ] e Worker API + KV + tests · [x] f invites + PWA (49 tests) · [ ] g Studio + Access · [ ] h final deploy + Kako checklist

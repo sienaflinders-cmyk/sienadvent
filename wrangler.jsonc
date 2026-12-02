@@ -6,12 +6,16 @@
   "main": "worker/index.ts",
   "compatibility_date": "2026-11-25",
   "assets": {
+    "binding": "ASSETS",
     "not_found_handling": "single-page-application",
-    "run_worker_first": ["/api/*", "/join/*"]
+    "run_worker_first": ["/api/*", "/join/*", "/manifest.webmanifest"]
   },
   // One KV namespace for quotes, invites and settings.
   "kv_namespaces": [{ "binding": "SIENADVENT", "id": "066d1dda583c4b0fb1b1719407d84cbe" }],
-  // Simple rate limit on /api: 60 requests per minute per phone.
-  "ratelimits": [{ "name": "API_LIMIT", "namespace_id": "2612", "simple": { "limit": 60, "period": 60 } }],
+  // Simple rate limits: 60 API requests a minute per invite; 10 login tries a minute per IP.
+  "ratelimits": [
+    { "name": "API_LIMIT", "namespace_id": "2612", "simple": { "limit": 60, "period": 60 } },
+    { "name": "LOGIN_LIMIT", "namespace_id": "2613", "simple": { "limit": 10, "period": 60 } }
+  ],
   "observability": { "enabled": true }
 }
