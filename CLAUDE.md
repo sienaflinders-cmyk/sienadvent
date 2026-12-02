@@ -1,0 +1,42 @@
+# Sienadvent — project brief for Claude
+
+Private PWA advent calendar for Siena's 12 friends, 3–25 December 2026. Friends see Siena's hand-drawn house; a new window unlocks every day at **07:00 Europe/London** and reveals a quote or joke. Little Siena greets each friend at the front door in speech bubbles. Puzzles come later.
+
+Siena is learning by vibe-coding: **plan first, build in small working slices, explain each slice in plain English, add one line per new idea to LEARNING.md.**
+
+## Ground rules
+- **Design is finished.** Source of truth: `design-handoff/DESIGN.md` + `design-handoff/reference/*.dc.html` (canvas format, not React — port geometry, CSS animations and behaviour exactly). Don't redesign, restyle or rewrite copy. All friend-facing copy lives in `design-handoff/content/*.json`.
+- **Never commit `design-handoff/content/friends.json`** (in .gitignore). It holds `friends[]` ({name, greetingName}, 12 friends) and `tester` ("Siena"). Invite links are printed to Siena only — never committed, never logged elsewhere.
+- Ask before: changing the stack, anything that costs money, deleting data, or anything needing a dashboard click (give step-by-step dashboard instructions).
+- After each slice: run it, tell Siena how to check on her iPhone, then commit (small commits, plain-English messages).
+
+## Stack (ask before changing)
+Vite + React + TypeScript · plain CSS, tokens as CSS variables in `src/tokens.css` · Cloudflare Workers with static assets + `@cloudflare/vite-plugin` + Wrangler · one KV namespace `SIENADVENT` (quotes, invites, settings) · no R2, no uploaded images (all art is SVG in code) · `vite-plugin-pwa` · Vitest · screenshots at 390×844 compared against the reference · private GitHub repo `sienadvent`, Cloudflare Workers Builds deploys `main`.
+
+## Tokens (DESIGN.md)
+cream #FAF5ED · snow #FFFDF8 · sage #EAEDE5 · snow-blue #E9EFF2 · rose #D9A5A0 · pistachio #B9C9B4 · cranberry #B96F69 · frost #C5D7DD · gold #D9BE91 · caramel #B98555 · forest #53665A · cocoa #765B50 · skin #C58F76 · denim #8EA3B1 · ink #2E2724.
+Fonts: Patrick Hand (wordmark, bubbles, numbers, quotes); Nunito 400/700/800 (UI). Buttons ≥44px (primary 48), radius 14, forest bg + snow text.
+
+## Behaviour summary (details in DESIGN.md + Main.dc.html)
+- **Stage:** 390×844 design frame; house world is 600×860. Camera presets: DOOR {s 2.4, tx 195−300·2.4, ty 470−660·2.4}; FIT {s .62, tx (390−600·.62)/2, ty 150}; window focus = centre slot at (195,300); zoom clamp 0.45–3.5; animated moves 1.2s cubic-bezier(.45,0,.2,1).
+- **Arrival:** camera at door → 0.9s doors open (1.2s) → Siena steps out (scale 1.2) waving → bubble at 2.1s (top 92px, tail down).
+- **Bubbles:** first visit (localStorage per friend) = 6 intro bubbles (intro.json, poses per bubble, "n of 6", Next; salutation title on bubble 1; last bubble shows "Find window N" + "Whole house"). Other days = salutation title + greeting line + countdown + the two buttons.
+- **Greeting picker:** h = fold chars h=(h*31+code)%997; line = lines[(h+day)%24] → never repeats across days 3–25.
+- **Salutation by London hour:** <11 morning, <15 day, <17 dusk, else night.
+- **Window states:** locked (frost, white tag), today (gold glow pulse 2.4s), ready/catch-up (gold tag), opened (sashes fold, plant/cat/robin inside, tag slides up 40px). Locked tap → wiggle 0.6s + toast "Not yet! Window N opens on N December at 7am."
+- **Opening (DoorOpening.dc.html):** sashes open → 0.45s rays + 10 sparkles → 0.65s zoom to 4.6 (1.3s) → 1.5s fade to cream (.5s) → 2.0s Reveal. Close → whole house.
+- **Reveal (Reveal.dc.html):** label "Window N · N December", arched wooden frame card, open-quote mark, quote Patrick Hand 25px, mini cheering Siena + "Day N, from Siena", "Back to the house".
+- **Scene:** sky by London hour (cream / snow-blue / gold / forest + 18 twinkling stars); weather by day%4 → Snow, Clear, Snow, Fog (36 flakes / 3 fog bands).
+- **Numbering:** sketch order (`sketchDay` in slots.json); round gable window is always 25.
+
+## Server (Worker)
+- `GET /api/today` → `{ day, secondsUntilNextUnlock }`. `GET /api/day/:n` → 403 `{ secondsUntilOpen }` before n Dec 07:00 London, else `{ quote }`. Future quotes never reach the browser; past windows stay open. Opened state lives on the phone (localStorage).
+- Invites: code = name + 6 random chars, stored in KV. `/join/:code` validates and sets long-lived HttpOnly cookie; all `/api` routes need it; disabling a code in KV locks the phone out. Per-invite web manifest with `start_url=/join/<code>` (iOS home-screen apps have their own cookie jar). Fallback screen asks for the 6-char code once.
+- Studio `/studio` (Siena's iPad, Safari): edit quotes 3–25, preview any day as any friend, add/disable friends. Protected by Cloudflare Access (email one-time PIN) **and** Access JWT verified in the Worker.
+- Security: `X-Robots-Tag: noindex` + robots.txt, secrets via `wrangler secret`, rate limit `/api`, no personal data beyond a first name.
+
+## Tests (Vitest)
+Unlock logic around 07:00 London (mocked clock, incl. GMT) · picker never repeats per friend for days 3–25 · slots.json covers 3–25 exactly once.
+
+## Status
+- [ ] a scaffold + hello deploy · [ ] b house + Siena · [ ] c arrival + bubbles · [ ] d windows/opening/reveal · [ ] e Worker API + KV + tests · [ ] f invites + PWA · [ ] g Studio + Access · [ ] h final deploy + Kako checklist

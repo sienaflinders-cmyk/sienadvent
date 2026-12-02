@@ -1,0 +1,186 @@
+[
+ {
+  "slot": "k0",
+  "sketchDay": 17,
+  "inOrderDay": 3,
+  "cx": 102,
+  "top": 280,
+  "shape": "rect"
+ },
+ {
+  "slot": "k1",
+  "sketchDay": 5,
+  "inOrderDay": 4,
+  "cx": 181,
+  "top": 280,
+  "shape": "rect"
+ },
+ {
+  "slot": "k2",
+  "sketchDay": 4,
+  "inOrderDay": 5,
+  "cx": 260,
+  "top": 280,
+  "shape": "rect"
+ },
+ {
+  "slot": "k3",
+  "sketchDay": 9,
+  "inOrderDay": 6,
+  "cx": 340,
+  "top": 280,
+  "shape": "rect"
+ },
+ {
+  "slot": "k4",
+  "sketchDay": 6,
+  "inOrderDay": 7,
+  "cx": 419,
+  "top": 280,
+  "shape": "rect"
+ },
+ {
+  "slot": "k5",
+  "sketchDay": 8,
+  "inOrderDay": 8,
+  "cx": 498,
+  "top": 280,
+  "shape": "rect"
+ },
+ {
+  "slot": "k6",
+  "sketchDay": 18,
+  "inOrderDay": 9,
+  "cx": 102,
+  "top": 380,
+  "shape": "rect"
+ },
+ {
+  "slot": "k7",
+  "sketchDay": 16,
+  "inOrderDay": 10,
+  "cx": 181,
+  "top": 380,
+  "shape": "rect"
+ },
+ {
+  "slot": "k8",
+  "sketchDay": 15,
+  "inOrderDay": 11,
+  "cx": 260,
+  "top": 380,
+  "shape": "rect"
+ },
+ {
+  "slot": "k9",
+  "sketchDay": 3,
+  "inOrderDay": 12,
+  "cx": 340,
+  "top": 380,
+  "shape": "rect"
+ },
+ {
+  "slot": "k10",
+  "sketchDay": 7,
+  "inOrderDay": 13,
+  "cx": 419,
+  "top": 380,
+  "shape": "rect"
+ },
+ {
+  "slot": "k11",
+  "sketchDay": 14,
+  "inOrderDay": 14,
+  "cx": 498,
+  "top": 380,
+  "shape": "rect"
+ },
+ {
+  "slot": "k12",
+  "sketchDay": 10,
+  "inOrderDay": 15,
+  "cx": 102,
+  "top": 480,
+  "shape": "rect"
+ },
+ {
+  "slot": "k13",
+  "sketchDay": 21,
+  "inOrderDay": 16,
+  "cx": 181,
+  "top": 480,
+  "shape": "rect"
+ },
+ {
+  "slot": "k14",
+  "sketchDay": 12,
+  "inOrderDay": 17,
+  "cx": 260,
+  "top": 480,
+  "shape": "rect"
+ },
+ {
+  "slot": "k15",
+  "sketchDay": 22,
+  "inOrderDay": 18,
+  "cx": 340,
+  "top": 480,
+  "shape": "rect"
+ },
+ {
+  "slot": "k16",
+  "sketchDay": 13,
+  "inOrderDay": 19,
+  "cx": 419,
+  "top": 480,
+  "shape": "rect"
+ },
+ {
+  "slot": "k17",
+  "sketchDay": 23,
+  "inOrderDay": 20,
+  "cx": 498,
+  "top": 480,
+  "shape": "rect"
+ },
+ {
+  "slot": "k18",
+  "sketchDay": 19,
+  "inOrderDay": 21,
+  "cx": 102,
+  "top": 600,
+  "shape": "rect"
+ },
+ {
+  "slot": "k19",
+  "sketchDay": 11,
+  "inOrderDay": 22,
+  "cx": 181,
+  "top": 600,
+  "shape": "rect"
+ },
+ {
+  "slot": "k20",
+  "sketchDay": 20,
+  "inOrderDay": 23,
+  "cx": 419,
+  "top": 600,
+  "shape": "rect"
+ },
+ {
+  "slot": "k21",
+  "sketchDay": 24,
+  "inOrderDay": 24,
+  "cx": 498,
+  "top": 600,
+  "shape": "rect"
+ },
+ {
+  "slot": "k22",
+  "sketchDay": 25,
+  "inOrderDay": 25,
+  "cx": 300,
+  "top": 188,
+  "shape": "round"
+ }
+]

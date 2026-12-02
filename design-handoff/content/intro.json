@@ -1,0 +1,19 @@
+{
+ "shownWhen": "the friend's first ever visit (localStorage flag); on day 3 that is everyone",
+ "poses": [
+  "wave",
+  "welcome",
+  "welcome",
+  "cheer",
+  "welcome",
+  "cheer"
+ ],
+ "bubbles": [
+  "{salutation} + Welcome to Sienadvent, my little advent calendar made just for you.",
+  "Every morning at 7am a new window opens on my house. Behind each one is a little quote or a silly joke to start your day.",
+  "Slacking and missed a day? No stress. Old windows stay open, so you can always catch up.",
+  "Coming soon: little puzzles to unlock each window, a bit like Wordle.",
+  "Tip: Share › Add to Home Screen so you can never lose my support <3",
+  "Love, Siena x. Now go and find window {n}!"
+ ]
+}

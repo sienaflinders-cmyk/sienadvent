@@ -1,0 +1,40 @@
+{
+ "salutations": {
+  "morning (before 11:00)": "Good morning, {name}!",
+  "day (11:00-15:00)": "Hi {name}!",
+  "dusk (15:00-17:00)": "Evening, {name}!",
+  "night (after 17:00)": "Hey {name}, night owl!"
+ },
+ "picker": "line index = (hash(name) + day) % 24, where hash = fold over chars: h = (h*31 + charCode) % 997. Guarantees no repeat for a friend across days 3-25.",
+ "lines": [
+  "Window {n} is glowing just for you.",
+  "Someone is waiting behind window {n}.",
+  "One sleep closer. Go and find window {n}.",
+  "Today’s surprise lives behind window {n}.",
+  "Proud of you for showing up. Window {n} is yours.",
+  "Kettle on, then window {n}.",
+  "The house saved window {n} for you.",
+  "Window {n} has today’s little friend inside.",
+  "Knock knock. Window {n} is answering today.",
+  "You’re doing better than you think. Window {n} agrees.",
+  "Look up, window {n} is all lit up.",
+  "Small steps count. So does window {n}.",
+  "Fresh day, fresh window: number {n}.",
+  "I drew something for you. It’s in window {n}.",
+  "Window {n} has been waiting all night for you.",
+  "Deep breath, big smile, window {n}.",
+  "You bring the cosy, window {n} brings the rest.",
+  "Today’s secret code: window {n}.",
+  "Don’t tell the others, but window {n} is my favourite.",
+  "Be gentle with yourself today. Window {n} will be.",
+  "Ready? Window {n}, go!",
+  "The snow has been asking about you. So has window {n}.",
+  "Window {n} is open for business.",
+  "Another day, another reason to smile: window {n}."
+ ],
+ "countdown": {
+  "default": "{left} sleeps till Christmas",
+  "one": "1 sleep till Christmas",
+  "day25": "Merry Christmas! The round window at the top is open."
+ }
+}

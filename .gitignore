@@ -1,0 +1,11 @@
+node_modules/
+dist/
+.wrangler/
+.dev.vars
+.env*
+design-handoff/content/friends.json
+design-handoff/reference/
+.DS_Store
+*.local
+invite-links.txt
+*.tsbuildinfo

@@ -1,0 +1,13 @@
+{
+  // Cloudflare Worker config. The Worker answers /api/* and /join/*;
+  // everything else is the React app, served as static assets.
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "sienadvent",
+  "main": "worker/index.ts",
+  "compatibility_date": "2026-11-25",
+  "assets": {
+    "not_found_handling": "single-page-application",
+    "run_worker_first": ["/api/*", "/join/*"]
+  },
+  "observability": { "enabled": true }
+}
