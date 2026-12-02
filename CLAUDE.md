@@ -32,7 +32,7 @@ Fonts: Patrick Hand (wordmark, bubbles, numbers, quotes); Nunito 400/700/800 (UI
 ## Server (Worker)
 - `GET /api/today` → `{ day, secondsUntilNextUnlock }`. `GET /api/day/:n` → 403 `{ secondsUntilOpen }` before n Dec 07:00 London, else `{ quote }`. Future quotes never reach the browser; past windows stay open. Opened state lives on the phone (localStorage).
 - Invites: code = name + 6 random chars, stored in KV. `/join/:code` validates and sets long-lived HttpOnly cookie; all `/api` routes need it; disabling a code in KV locks the phone out. Per-invite web manifest with `start_url=/join/<code>` (iOS home-screen apps have their own cookie jar). Fallback screen asks for the 6-char code once.
-- Studio `/studio` (Siena's iPad, Safari): edit quotes 3–25, preview any day as any friend, add/disable friends. Protected by Cloudflare Access (email one-time PIN) **and** Access JWT verified in the Worker.
+- Studio `/studio` (Siena's iPad, Safari): edit quotes 3–25, preview any day as any friend, add/disable friends. Protected by a password (Wrangler secret) + signed 30-day cookie; Access was dropped because it needed a card.
 - Security: `X-Robots-Tag: noindex` + robots.txt, secrets via `wrangler secret`, rate limit `/api`, no personal data beyond a first name.
 
 ## Tests (Vitest)
@@ -40,7 +40,7 @@ Unlock logic around 07:00 London (mocked clock, incl. GMT) · picker never repea
 
 ## Decisions (2 Dec)
 - **Cloudflare Access dropped** (Zero Trust wanted a card; Siena declined). Studio is protected by a password + signed cookie instead.
-- No domain → Studio will be a **second Worker** (same code + same KV, `ROLE=studio`) on its own workers.dev address, locked entirely by Cloudflare Access. The friends' Worker returns 404 for /studio.
+- No domain → Studio will be a **second Worker** (same code + same KV, `ROLE=studio`) on its own workers.dev address, locked by its own password. The friends' Worker returns 404 for /studio.
 - Test clock ("pretend it's 3 Dec") applies to **Siena's own code only**, never Kako's. Remove before Thu 07:00.
 - `design-handoff/reference/` is git-ignored (contains friend names).
 - Live: https://sienadvent.sienaflinders.workers.dev · Repo: github.com/sienaflinders-cmyk/sienadvent (private).
