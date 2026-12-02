@@ -46,3 +46,6 @@ One line per new idea, in plain English.
 - **Fail closed:** until the password is set (and long enough), Studio refuses everyone, rather than accidentally letting everyone in.
 - **Lazy loading:** Studio's code is only downloaded when someone opens /studio, so friends' phones don't carry it.
 - **iframe preview:** Studio shows the real friend screen in a phone-sized frame, with its own memory of opened windows.
+- **Checking live, not just locally:** after deploying, I asked the real site the same questions a phone would (as Kako, as me, with no invite) to prove the rules hold on the internet too.
+- **Automatic deploys (Workers Builds):** Cloudflare watches GitHub; every push to `main` builds the app and deploys it, so the iPad-and-push routine never needs my Mac's terminal for deploying.
+- **Launch checklist:** writing the steps down (LAUNCH.md) before the big moment means 07:00 is just ticking boxes, not remembering.

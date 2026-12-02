@@ -1,4 +1,4 @@
-// Studio API, for Siena only (the Studio Worker checks Cloudflare Access first).
+// Studio API, for Siena only (the Studio Worker checks her password cookie first).
 //   GET   /api/studio/state              quotes 3–25, friends with links, test clock, today
 //   GET   /api/studio/quote/:n           { quote }   any day, for the preview
 //   PUT   /api/studio/quote/:n           { quote }   (empty = delete)

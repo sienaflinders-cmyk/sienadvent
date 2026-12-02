@@ -1,4 +1,4 @@
-// Studio's calls to /api/studio/* (the Studio Worker checks Cloudflare Access).
+// Studio's calls to /api/studio/* (the Studio Worker checks the password cookie).
 export type Friend = { six: string; name: string; greetingName: string; tester: boolean; disabled: boolean; link: string };
 export type StudioState = {
   today: number;
