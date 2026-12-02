@@ -25,8 +25,8 @@ const INTRO_POSES = INTRO.poses as Pose[];
 export type CalendarProps = {
   /** Greeting name, e.g. "Kako". */
   name: string;
-  /** Newest open window (3–25). */
-  today: number;
+  /** Newest open window according to London time: 2 before 3 Dec 07:00, then 3–25. */
+  openDay: number;
   tod: TimeOfDay;
   weather?: Weather;
   /** Show the 6 first-visit bubbles instead of the daily greeting. */
@@ -41,7 +41,10 @@ type Seq = 'idle' | 'opening' | 'burst' | 'reveal';
 const DEEP_EASE = 'cubic-bezier(.55,0,.25,1)';
 
 // The whole friend-facing screen: arrival, bubbles, the house you can move around.
-export default function Calendar({ name, today, tod, weather, intro, onIntroDone }: CalendarProps) {
+export default function Calendar({ name, openDay, tod, weather, intro, onIntroDone }: CalendarProps) {
+  // The day the house shows (glowing window, bubbles, chip). Before 3 Dec it is 3,
+  // but window 3 stays locked until openDay reaches 3.
+  const today = Math.min(25, Math.max(3, openDay));
   const { k, height } = useDesignScale();
   const camera = useCamera(DOOR);
   const [phase, setPhase] = useState<Phase>('arrive');
@@ -99,7 +102,7 @@ export default function Calendar({ name, today, tod, weather, intro, onIntroDone
   // Today / catch-up: the full opening sequence.
   const pick = (day: number) => {
     if (camera.wasDrag() || seq !== 'idle') return;
-    if (day > today) {
+    if (day > openDay) {
       setWig(day);
       setToast('Not yet! Window ' + day + ' opens on ' + day + ' December at 7am.');
       clearTimeout(wigTimer.current); wigTimer.current = window.setTimeout(() => setWig(null), 650);

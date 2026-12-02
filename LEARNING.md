@@ -26,3 +26,9 @@ One line per new idea, in plain English.
 - **State machine:** opening a window is a fixed list of steps (opening → burst → reveal) with one variable saying which step we're on, so taps in the middle are simply ignored.
 - **Camera maths:** to put a window at a spot on screen, set the house's offset to (spot − window position × zoom); zooming "into" the window is the same sum with a bigger zoom.
 - **Empty is a state too:** a day without a quote yet showed empty quote marks, so the card now just leaves the quote out (Studio will warn Siena about empty days).
+- **KV (key-value store):** Cloudflare's simple storage, like a big dictionary: `quote:3` → the day-3 quote. The Worker reads it; phones never see the whole thing.
+- **API:** the app asks the Worker questions by URL (`/api/today`, `/api/day/3`) and gets small JSON answers back.
+- **403 Forbidden:** the Worker's way of saying "not yet" — it checks London time *before* reading the quote, so a future quote can't leak even by accident.
+- **Tests:** small programs that check the logic with a pretend clock (e.g. 06:59:59 vs 07:00:00 on 3 Dec), so I know 07:00 works without waiting for it. Run them with `npm test`.
+- **Rate limit:** a cap of 60 API requests a minute per phone, so nobody can hammer the server.
+- **Rolling deploys:** for a few seconds after a deploy, some requests still hit the old version, so a brand-new route can briefly say "Not found".

@@ -50,10 +50,13 @@ Unlock logic around 07:00 London (mocked clock, incl. GMT) · picker never repea
 - `src/house/House.tsx` window-state logic; `src/siena/Siena.tsx` poses; `src/stage/*` camera presets, ground, controls, design scale (k = width/390).
 - `shared/london.ts` (unlock times, current day) and `shared/picker.ts` (salutation, greeting, countdown) are shared by app + Worker.
 - `src/screens/Calendar.tsx` is the friend screen (props: name, today, tod, weather, intro) — reuse it for Studio preview. `src/stage/useCamera.ts` pan/pinch/zoom/glide.
+- KV `SIENADVENT` id 066d1dda583c4b0fb1b1719407d84cbe; keys `quote:<n>`, later `invite:<code>`, `settings`. Seeded day 3 via `node scripts/seed-quotes.mjs --remote` (don't re-run after Studio edits).
+- Worker: `worker/index.ts` (`handle(request, env, now)` is testable), `worker/api.ts`, rate limit binding `API_LIMIT` 60/min (keyed by IP until invites). Security headers on Worker responses + `public/_headers` for static files.
+- App: `src/useToday.ts` fetches /api/today and re-checks after 07:00 and on return to the app; `openDay` may be 2 (pre-launch) — the house shows day 3 but window 3 stays locked.
 - Opened windows: localStorage `sienadvent:opened:<name>`; intro: `sienadvent:introSeen:<name>`. Opening sequence lives in Calendar.tsx (`openWindow`), Burst/Reveal/Toast in src/screens.
 - Stage uses `overflow: clip` (hidden let focus scroll it sideways).
 - `shared/content.ts` imports content JSON (never friends.json).
 - If the dev page is blank: `rm -rf node_modules/.vite` and restart the dev server.
 
 ## Status
-- [x] a scaffold + hello deploy · [x] b house + Siena · [x] c arrival + bubbles + camera + sky/weather (test URL params in App.tsx: ?name ?today ?tod ?weather ?intro=always|never — keep for Studio preview, real name/day come from Worker in e/f) · [ ] c arrival + bubbles · [x] d windows/opening/reveal (quotes still read from local quotes.json via src/quotes.ts — slice e MUST switch to /api/day/:n and stop bundling quotes.json) · [ ] e Worker API + KV + tests · [ ] f invites + PWA · [ ] g Studio + Access · [ ] h final deploy + Kako checklist
+- [x] a scaffold + hello deploy · [x] b house + Siena · [x] c arrival + bubbles + camera + sky/weather (test URL params in App.tsx: ?name ?today ?tod ?weather ?intro=always|never — keep for Studio preview, real name/day come from Worker in e/f) · [ ] c arrival + bubbles · [x] d windows/opening/reveal · [ ] e Worker API + KV + tests · [ ] f invites + PWA · [ ] g Studio + Access · [ ] h final deploy + Kako checklist
