@@ -1,5 +1,10 @@
 /* From Main.dc.html */
-.stage{position:relative;overflow:hidden;font-family:var(--font-ui);color:var(--ink);transform-origin:0 0}
+.stage{position:relative;overflow:hidden;overflow:clip;font-family:var(--font-ui);color:var(--ink);transform-origin:0 0}
 .ctl{width:44px;height:44px;border-radius:14px;border:2px solid var(--forest);background:var(--snow);color:var(--forest);display:flex;align-items:center;justify-content:center;padding:0;cursor:pointer}
 .ctl:focus-visible,.btn:focus-visible{outline:3px solid var(--cranberry);outline-offset:2px}
 .btn{min-height:48px;border-radius:14px;font:800 16px var(--font-ui);cursor:pointer;padding:0 18px}
+.fl{position:absolute;top:-14px;border-radius:50%;background:#FFFDF8;box-shadow:0 0 0 1px rgba(118,91,80,.22);animation-name:fall;animation-timing-function:linear;animation-iteration-count:infinite}@keyframes fall{to{transform:translate(22px,880px)}}
+.fog{position:absolute;left:-40%;width:180%;height:110px;border-radius:50%;background:#FFFDF8;opacity:.5;filter:blur(20px);animation:drift 14s ease-in-out infinite alternate}@keyframes drift{to{transform:translateX(24%)}}
+.tw{animation:twk 2.6s ease-in-out infinite}@keyframes twk{50%{opacity:.25}}
+.sheet{animation:rise .55s cubic-bezier(.3,1.25,.5,1)}@keyframes rise{from{transform:translateY(60px);opacity:0}}
+.toast{animation:rise .35s ease-out}

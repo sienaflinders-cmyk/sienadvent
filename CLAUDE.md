@@ -48,8 +48,11 @@ Unlock logic around 07:00 London (mocked clock, incl. GMT) · picker never repea
 ## Code map
 - `scripts/port_dc.py` converts reference .dc.html → JSX. `src/house/HouseArt.tsx` and `src/siena/SienaArt.tsx` are GENERATED: never hand-edit the drawing.
 - `src/house/House.tsx` window-state logic; `src/siena/Siena.tsx` poses; `src/stage/*` camera presets, ground, controls, design scale (k = width/390).
+- `shared/london.ts` (unlock times, current day) and `shared/picker.ts` (salutation, greeting, countdown) are shared by app + Worker.
+- `src/screens/Calendar.tsx` is the friend screen (props: name, today, tod, weather, intro) — reuse it for Studio preview. `src/stage/useCamera.ts` pan/pinch/zoom/glide.
+- Stage uses `overflow: clip` (hidden let focus scroll it sideways).
 - `shared/content.ts` imports content JSON (never friends.json).
 - If the dev page is blank: `rm -rf node_modules/.vite` and restart the dev server.
 
 ## Status
-- [x] a scaffold + hello deploy · [x] b house + Siena (debug URL params ?today ?view=door ?door=open ?pose= in App.tsx are temporary, replaced in slice c) · [ ] c arrival + bubbles · [ ] d windows/opening/reveal · [ ] e Worker API + KV + tests · [ ] f invites + PWA · [ ] g Studio + Access · [ ] h final deploy + Kako checklist
+- [x] a scaffold + hello deploy · [x] b house + Siena · [x] c arrival + bubbles + camera + sky/weather (test URL params in App.tsx: ?name ?today ?tod ?weather ?intro=always|never — keep for Studio preview, real name/day come from Worker in e/f) · [ ] c arrival + bubbles · [ ] d windows/opening/reveal · [ ] e Worker API + KV + tests · [ ] f invites + PWA · [ ] g Studio + Access · [ ] h final deploy + Kako checklist

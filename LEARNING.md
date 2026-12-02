@@ -18,3 +18,8 @@ One line per new idea, in plain English.
 - **Scoped CSS:** prefixing every house style with `.house` stops it clashing with a different screen that happens to use the same class name.
 - **Design scale:** the design is drawn for a 390-px-wide phone; the app multiplies everything by (your screen width ÷ 390) so it fits any iPhone.
 - **Stuck dev server:** when the page went blank, the browser was waiting for one React file that Vite's cache never sent; deleting `node_modules/.vite` and restarting fixed it.
+- **Time zones:** "today" is worked out from London's clock (`Intl.DateTimeFormat` with `Europe/London`), not the phone's, so a friend abroad still gets the window at 07:00 London time.
+- **Timers for choreography:** the arrival is just three steps on a stopwatch: doors open at 0.9 s, bubble at 2.1 s, and the CSS transitions do the smooth motion in between.
+- **Pointer events:** one finger moving = pan, two fingers = pinch (zoom by how much the gap between them changed); a move of more than 8 px means "drag", not "tap".
+- **localStorage:** a small notebook each phone keeps for a website; we write "intro seen" there per friend, so the 6 bubbles only show once.
+- **overflow: clip vs hidden:** "hidden" still lets the browser scroll a box by itself (it slid sideways when a button got focus); "clip" forbids any scrolling.
