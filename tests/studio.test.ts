@@ -1,4 +1,4 @@
-import { beforeAll, describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import { handle } from '../worker/index';
 import type { Env } from '../worker/env';
 
@@ -21,64 +21,86 @@ function memoryKv(seed: Record<string, unknown> = {}) {
   };
 }
 
-// ---- A real RS256-signed Access token, checked against fake team keys ----
-const TEAM = 'siena.cloudflareaccess.com';
-const AUD = 'aud-123';
-let keys: CryptoKeyPair;
-let jwk: JsonWebKey;
-const b64url = (b: ArrayBuffer | Uint8Array) => Buffer.from(b instanceof Uint8Array ? b : new Uint8Array(b)).toString('base64url');
-
-beforeAll(async () => {
-  keys = (await crypto.subtle.generateKey({ name: 'RSASSA-PKCS1-v1_5', modulusLength: 2048, publicExponent: new Uint8Array([1, 0, 1]), hash: 'SHA-256' }, true, ['sign', 'verify'])) as CryptoKeyPair;
-  jwk = { ...(await crypto.subtle.exportKey('jwk', keys.publicKey)), kid: 'k1' } as JsonWebKey;
-});
-
-async function token(over: Record<string, unknown> = {}, signWith?: CryptoKey) {
-  const header = b64url(new TextEncoder().encode(JSON.stringify({ alg: 'RS256', kid: 'k1' })));
-  const body = b64url(new TextEncoder().encode(JSON.stringify({ aud: [AUD], iss: `https://${TEAM}`, exp: 1_900_000_000, email: 'siena@example.com', ...over })));
-  const sig = await crypto.subtle.sign('RSASSA-PKCS1-v1_5', signWith ?? keys.privateKey, new TextEncoder().encode(header + '.' + body));
-  return `${header}.${body}.${b64url(sig)}`;
-}
-const certs: typeof fetch = async () => Response.json({ keys: [jwk] });
-
+// ---- Studio password lock ----
+const PASSWORD = 'correct horse battery';
 const NOW = new Date('2026-12-02T21:00:00Z');
 function studioEnv(seed?: Record<string, unknown>, over: Partial<Env> = {}) {
   const { kv, store } = memoryKv(seed);
   const env = {
-    ROLE: 'studio', ACCESS_TEAM_DOMAIN: TEAM, ACCESS_AUD: AUD, APP_URL: 'https://app.test',
+    ROLE: 'studio', STUDIO_PASSWORD: PASSWORD, STUDIO_SESSION_KEY: 'test-session-key', APP_URL: 'https://app.test',
     SIENADVENT: kv, ASSETS: { fetch: async () => new Response('<html>studio</html>') }, ...over,
   } as unknown as Env;
   return { env, store };
 }
-async function call(env: Env, path: string, init: RequestInit = {}, jwt?: string | null) {
+async function login(env: Env, password = PASSWORD, at = NOW) {
+  return handle(new Request('https://studio.test/api/studio/login', { method: 'POST', body: JSON.stringify({ password }) }), env, at);
+}
+async function sessionFor(env: Env): Promise<string> {
+  const res = await login(env);
+  return res.headers.get('Set-Cookie')!.split(';')[0];
+}
+async function call(env: Env, path: string, init: RequestInit = {}, cookie?: string | null) {
   const headers = new Headers(init.headers);
-  const t = jwt === undefined ? await token() : jwt;
-  if (t) headers.set('Cf-Access-Jwt-Assertion', t);
-  return handle(new Request('https://studio.test' + path, { ...init, headers }), env, NOW, certs);
+  const c = cookie === undefined ? await sessionFor(env) : cookie;
+  if (c) headers.set('Cookie', c);
+  return handle(new Request('https://studio.test' + path, { ...init, headers }), env, NOW);
 }
 
-describe('Cloudflare Access check on the Studio Worker', () => {
-  it('lets a valid token in', async () => {
+describe('Studio password lock', () => {
+  it('the right password sets a 30-day HttpOnly, Strict, Secure cookie that opens the API', async () => {
     const { env } = studioEnv();
-    expect((await call(env, '/studio')).status).toBe(200);
+    const res = await login(env);
+    expect(res.status).toBe(200);
+    const cookie = res.headers.get('Set-Cookie')!;
+    expect(cookie).toMatch(/HttpOnly/);
+    expect(cookie).toMatch(/SameSite=Strict/);
+    expect(cookie).toMatch(/Secure/);
+    expect(cookie).toMatch(/Max-Age=2592000/);
+    expect((await call(env, '/api/studio/state', {}, cookie.split(';')[0])).status).toBe(200);
   });
 
-  it('refuses no token, a forged token, the wrong audience, an expired token', async () => {
+  it('a wrong password gets no cookie', async () => {
     const { env } = studioEnv();
-    const other = (await crypto.subtle.generateKey({ name: 'RSASSA-PKCS1-v1_5', modulusLength: 2048, publicExponent: new Uint8Array([1, 0, 1]), hash: 'SHA-256' }, true, ['sign', 'verify'])) as CryptoKeyPair;
-    for (const t of [null, await token({}, other.privateKey), await token({ aud: ['someone-else'] }), await token({ exp: 1_000 }), 'not.a.jwt']) {
-      expect((await call(env, '/api/studio/state', {}, t)).status).toBe(403);
+    const res = await login(env, 'guess');
+    expect(res.status).toBe(401);
+    expect(res.headers.get('Set-Cookie')).toBeNull();
+  });
+
+  it('no cookie, a forged cookie or an expired cookie cannot use the API', async () => {
+    const { env } = studioEnv();
+    const real = await sessionFor(env);
+    const [, value] = real.split('=');
+    const [exp, sig] = value.split('.');
+    const forged = `sienadvent_studio=${Number(exp) + 999999}.${sig}`;
+    for (const c of [null, 'sienadvent_studio=123.abc', forged]) expect((await call(env, '/api/studio/state', {}, c)).status).toBe(401);
+    const later = new Date(NOW.getTime() + 31 * 86400_000);
+    const res = await handle(new Request('https://studio.test/api/studio/state', { headers: { Cookie: real } }), env, later);
+    expect(res.status).toBe(401);
+  });
+
+  it('a cookie signed with a different key is refused', async () => {
+    const { env } = studioEnv();
+    const cookie = await sessionFor(env);
+    const { env: other } = studioEnv({}, { STUDIO_SESSION_KEY: 'another-key' });
+    expect((await call(other, '/api/studio/state', {}, cookie)).status).toBe(401);
+  });
+
+  it('stays locked with no password, a too-short password, or no session key', async () => {
+    for (const over of [{ STUDIO_PASSWORD: '' }, { STUDIO_PASSWORD: 'short' }, { STUDIO_SESSION_KEY: '' }] as Partial<Env>[]) {
+      const { env } = studioEnv({}, over);
+      expect((await login(env, over.STUDIO_PASSWORD ?? PASSWORD)).status).toBe(503);
+      expect((await call(env, '/api/studio/state', {}, 'sienadvent_studio=1.x')).status).toBe(401);
     }
-  });
-
-  it('stays shut until Access is configured', async () => {
-    const { env } = studioEnv({}, { ACCESS_AUD: '' });
-    expect((await call(env, '/studio')).status).toBe(403);
   });
 
   it('the friends’ Worker has no Studio at all', async () => {
     const { env } = studioEnv({}, { ROLE: 'app' });
-    for (const p of ['/studio', '/studio/preview', '/api/studio/state']) expect((await call(env, p)).status).toBe(404);
+    for (const p of ['/studio', '/studio/preview', '/api/studio/state', '/api/studio/login']) expect((await call(env, p, {}, null)).status).toBe(404);
+  });
+
+  it('friends’ invite cookies don’t open Studio', async () => {
+    const { env } = studioEnv({ 'invite:x7k2pq': { name: 'Kako', greetingName: 'Kako', created: 'x' } });
+    expect((await call(env, '/api/studio/state', {}, 'sienadvent=x7k2pq')).status).toBe(401);
   });
 });
 

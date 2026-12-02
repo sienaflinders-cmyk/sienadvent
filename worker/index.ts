@@ -8,7 +8,7 @@ import * as api from './api';
 import { cookieHeader, fullCode, getInvite, readCookie, sixFrom, type Invite } from './invites';
 import { manifest } from './manifest';
 import { getSettings } from './settings';
-import { verifyAccess } from './access';
+import { clearSessionCookie, hasSession, passwordMatches, sessionCookie, studioConfigured } from './studioAuth';
 import { studio } from './studio';
 
 const SECURITY_HEADERS: Record<string, string> = {
@@ -44,23 +44,44 @@ async function clockFor(invite: Invite, env: Env, now: Date): Promise<Date> {
   return testOffsetSeconds ? new Date(now.getTime() + testOffsetSeconds * 1000) : now;
 }
 
-/** The Studio Worker: everything needs a valid Cloudflare Access token. */
-async function handleStudio(request: Request, env: Env, now: Date, fetcher?: typeof fetch): Promise<Response> {
-  const access = await verifyAccess(request, env, now, fetcher);
-  if (!access.ok) return new Response(`Studio is locked (${access.why}).`, { status: 403, headers: { 'Cache-Control': 'no-store' } });
+/**
+ * The Studio Worker. The Studio page itself (just code, no data) is served to anyone,
+ * so it can show the password box; every /api/studio call needs the signed session cookie.
+ */
+async function handleStudio(request: Request, env: Env, now: Date): Promise<Response> {
   const url = new URL(request.url);
-  if (url.pathname.startsWith('/api/studio/')) return studio(request, env, now);
-  if (url.pathname.startsWith('/api/')) return api.json({ error: 'Not found' }, 404);
-  if (url.pathname === '/') return Response.redirect(new URL('/studio', url).toString(), 302);
-  // The Studio page itself (and its scripts/styles) come from the same static files.
+  const path = url.pathname;
+  const secure = url.protocol === 'https:';
+
+  if (path === '/api/studio/login') {
+    if (request.method !== 'POST') return api.json({ error: 'Method not allowed' }, 405);
+    if (!studioConfigured(env)) return api.json({ error: 'Studio has no password yet (or it is too short).' }, 503);
+    if (await limited(env.STUDIO_LOGIN_LIMIT, ip(request))) return api.json({ error: 'Too many tries. Wait a minute.' }, 429);
+    const body = (await request.json().catch(() => ({}))) as { password?: unknown };
+    if (typeof body.password !== 'string' || !(await passwordMatches(env, body.password))) return api.json({ error: 'That password isn’t right.' }, 401);
+    const res = api.json({ ok: true });
+    res.headers.append('Set-Cookie', await sessionCookie(env, now, secure));
+    return res;
+  }
+  if (path === '/api/studio/logout') {
+    const res = api.json({ ok: true });
+    res.headers.append('Set-Cookie', clearSessionCookie(secure));
+    return res;
+  }
+  if (path.startsWith('/api/studio/')) {
+    if (!(await hasSession(request, env, now))) return api.json({ error: 'Please log in' }, 401);
+    return studio(request, env, now);
+  }
+  if (path.startsWith('/api/') || path.startsWith('/join/') || path === '/manifest.webmanifest') return api.json({ error: 'Not found' }, 404);
+  if (path === '/') return Response.redirect(new URL('/studio', url).toString(), 302);
   const res = await env.ASSETS.fetch(request);
   const out = new Response(res.body, res);
   out.headers.set('Cache-Control', 'no-store');
   return out;
 }
 
-export async function handle(request: Request, env: Env, now: Date, fetcher?: typeof fetch): Promise<Response> {
-  if (env.ROLE === 'studio') return handleStudio(request, env, now, fetcher);
+export async function handle(request: Request, env: Env, now: Date): Promise<Response> {
+  if (env.ROLE === 'studio') return handleStudio(request, env, now);
 
   const url = new URL(request.url);
   const path = url.pathname;

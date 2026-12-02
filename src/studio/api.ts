@@ -15,11 +15,13 @@ async function call<T>(path: string, init?: RequestInit): Promise<T> {
     ...init,
   });
   const body = (await res.json().catch(() => ({}))) as T & { error?: string };
-  if (!res.ok) throw new Error(body.error ?? `Something went wrong (${res.status})`);
+  if (!res.ok) throw Object.assign(new Error(body.error ?? `Something went wrong (${res.status})`), { status: res.status });
   return body;
 }
 
 export const studioApi = {
+  login: (password: string) => call<{ ok: true }>('/login', { method: 'POST', body: JSON.stringify({ password }) }),
+  logout: () => call<{ ok: true }>('/logout', { method: 'POST' }),
   state: () => call<StudioState>('/state'),
   quote: (n: number) => call<{ quote: string }>(`/quote/${n}`).then((b) => b.quote),
   saveQuote: (n: number, quote: string) => call<{ quote: string }>(`/quote/${n}`, { method: 'PUT', body: JSON.stringify({ quote }) }),

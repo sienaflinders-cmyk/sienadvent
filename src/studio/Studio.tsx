@@ -11,15 +11,24 @@ export default function Studio() {
   const [state, setState] = useState<StudioState | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [tab, setTab] = useState<Tab>('quotes');
+  const [locked, setLocked] = useState(false);
 
-  const reload = useCallback(() => studioApi.state().then(setState, (e: Error) => setError(e.message)), []);
+  const reload = useCallback(() => studioApi.state().then(
+    (s) => { setState(s); setLocked(false); setError(null); },
+    (e: Error & { status?: number }) => { if (e.status === 401) setLocked(true); else setError(e.message); },
+  ), []);
   useEffect(() => { reload(); }, [reload]);
+
+  if (locked) return <Login onIn={reload} />;
 
   return (
     <main className="studio">
       <div className="bar">
         <h1>Sienadvent Studio</h1>
-        {state && <div className="muted">Today in London: {state.today < 3 ? 'before launch' : `window ${state.today} is open`}</div>}
+        <div className="row">
+          {state && <div className="muted">Today in London: {state.today < 3 ? 'before launch' : `window ${state.today} is open`}</div>}
+          <button className="b ghost" onClick={() => studioApi.logout().finally(() => { setState(null); setLocked(true); })}>Log out</button>
+        </div>
       </div>
       <div className="tabs" role="tablist">
         {([['quotes', 'Quotes'], ['preview', 'Preview'], ['friends', 'Friends'], ['clock', 'Test clock']] as const).map(([id, label]) => (
@@ -199,5 +208,30 @@ function Clock({ state, onChange }: { state: StudioState; onChange: () => void }
       </div>
       {msg && <p className="muted">{msg}</p>}
     </section>
+  );
+}
+
+function Login({ onIn }: { onIn: () => void }) {
+  const [password, setPassword] = useState('');
+  const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const submit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setBusy(true); setError(null);
+    try { await studioApi.login(password); setPassword(''); onIn(); } catch (err) { setError((err as Error).message); }
+    setBusy(false);
+  };
+  return (
+    <main className="studio">
+      <div className="bar"><h1>Sienadvent Studio</h1></div>
+      <form className="card" onSubmit={submit} style={{ maxWidth: 420 }}>
+        <label className="field">Studio password
+          <input type="password" autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} required />
+        </label>
+        {error && <p className="warn">{error}</p>}
+        <button className="b" disabled={busy || !password}>{busy ? '…' : 'Open Studio'}</button>
+        <p className="muted">You’ll stay logged in on this device for 30 days.</p>
+      </form>
+    </main>
   );
 }

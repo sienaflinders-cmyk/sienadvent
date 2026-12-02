@@ -39,6 +39,7 @@ Fonts: Patrick Hand (wordmark, bubbles, numbers, quotes); Nunito 400/700/800 (UI
 Unlock logic around 07:00 London (mocked clock, incl. GMT) · picker never repeats per friend for days 3–25 · slots.json covers 3–25 exactly once.
 
 ## Decisions (2 Dec)
+- **Cloudflare Access dropped** (Zero Trust wanted a card; Siena declined). Studio is protected by a password + signed cookie instead.
 - No domain → Studio will be a **second Worker** (same code + same KV, `ROLE=studio`) on its own workers.dev address, locked entirely by Cloudflare Access. The friends' Worker returns 404 for /studio.
 - Test clock ("pretend it's 3 Dec") applies to **Siena's own code only**, never Kako's. Remove before Thu 07:00.
 - `design-handoff/reference/` is git-ignored (contains friend names).
@@ -58,7 +59,7 @@ Unlock logic around 07:00 London (mocked clock, incl. GMT) · picker never repea
 - `/manifest.webmanifest` is made per invite by the Worker (start_url = own /join link). vite-plugin-pwa only builds the service worker (manifest: false); its navigateFallbackDenylist must keep /join, /api, /studio, /manifest.
 - **Test clock** (tester invites only = Siena): KV `settings.testOffsetSeconds`; `node scripts/test-clock.mjs --remote --to <ISO>` / `--off`. ON since 2 Dec night → MUST be `--off` before Thu 3 Dec 07:00.
 - Dev quirk: if the hidden browser pane shows a blank dev page, test with curl or the live site; `rm -rf node_modules/.vite` if Vite's deps really are stuck.
-- Studio = second Worker `sienadvent-studio` (https://sienadvent-studio.sienaflinders.workers.dev), `CLOUDFLARE_ENV=studio`, `npm run deploy:studio`, local `npm run dev:studio` (port 5174, `.dev.vars` DEV_SKIP_ACCESS=1 localhost only). Studio Worker verifies `Cf-Access-Jwt-Assertion` (worker/access.ts) and fails closed if ACCESS_* vars are empty. Friends' Worker 404s /studio and /api/studio. `preview_urls: false` on both.
+- Studio = second Worker `sienadvent-studio` (https://sienadvent-studio.sienaflinders.workers.dev), `CLOUDFLARE_ENV=studio`, `npm run deploy:studio`, local `npm run dev:studio` (port 5174, `.dev.vars` DEV_SKIP_ACCESS=1 localhost only). Studio lock (worker/studioAuth.ts): Wrangler secrets STUDIO_PASSWORD (Siena sets it herself, ≥12 chars) + STUDIO_SESSION_KEY (random); POST /api/studio/login → signed 30-day cookie `sienadvent_studio` (HttpOnly, Strict); STUDIO_LOGIN_LIMIT 5/min/IP; fails closed if secrets missing. Local `.dev.vars` has throwaway dev values. Friends' Worker 404s /studio and /api/studio. `preview_urls: false` on both.
 - Studio API worker/studio.ts: state, quote GET/PUT, friends POST/PATCH (disable), test-clock PUT. UI src/studio/* (lazy-loaded). Preview = iframe /studio/preview using Calendar props loadQuote/memoryKey/preview.
 - Only one Vite dev server per project at a time (stop one before starting the other).
 - Opened windows: localStorage `sienadvent:opened:<name>`; intro: `sienadvent:introSeen:<name>`. Opening sequence lives in Calendar.tsx (`openWindow`), Burst/Reveal/Toast in src/screens.
@@ -67,4 +68,4 @@ Unlock logic around 07:00 London (mocked clock, incl. GMT) · picker never repea
 - If the dev page is blank: `rm -rf node_modules/.vite` and restart the dev server.
 
 ## Status
-- [x] a scaffold + hello deploy · [x] b house + Siena · [x] c arrival + bubbles + camera + sky/weather (test URL params in App.tsx: ?name ?today ?tod ?weather ?intro=always|never — keep for Studio preview, real name/day come from Worker in e/f) · [ ] c arrival + bubbles · [x] d windows/opening/reveal · [ ] e Worker API + KV + tests · [x] f invites + PWA (49 tests) · [x] g Studio + Access (59 tests; Access dashboard setup pending → set ACCESS_TEAM_DOMAIN + ACCESS_AUD in wrangler.jsonc env.studio.vars, `npm run deploy:studio`) · [ ] h final deploy + Kako checklist
+- [x] a scaffold + hello deploy · [x] b house + Siena · [x] c arrival + bubbles + camera + sky/weather (test URL params in App.tsx: ?name ?today ?tod ?weather ?intro=always|never — keep for Studio preview, real name/day come from Worker in e/f) · [ ] c arrival + bubbles · [x] d windows/opening/reveal · [ ] e Worker API + KV + tests · [x] f invites + PWA (49 tests) · [x] g Studio (password lock; 62 tests) · [ ] h final deploy + Kako checklist

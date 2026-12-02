@@ -10,10 +10,10 @@ export interface Env {
   ROLE?: 'app' | 'studio';
   /** Studio only: the friends' app address, for invite links. */
   APP_URL?: string;
-  /** Studio only: e.g. "siena.cloudflareaccess.com". */
-  ACCESS_TEAM_DOMAIN?: string;
-  /** Studio only: the Access application's "Application Audience (AUD) tag". */
-  ACCESS_AUD?: string;
-  /** Local dev only (.dev.vars): "1" skips the Access check on localhost. */
-  DEV_SKIP_ACCESS?: string;
+  /** Studio only (Wrangler secret): Siena's Studio password. */
+  STUDIO_PASSWORD?: string;
+  /** Studio only (Wrangler secret): random key that signs the Studio session cookie. */
+  STUDIO_SESSION_KEY?: string;
+  /** Studio only: 5 password tries a minute per IP. */
+  STUDIO_LOGIN_LIMIT?: RateLimit;
 }
