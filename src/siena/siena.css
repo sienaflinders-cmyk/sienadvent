@@ -1,0 +1,9 @@
+/* Copied from design-handoff/reference/Siena.dc.html. Values unchanged;
+   selectors are prefixed with .siena so they can't clash with other screens. */
+.siena .al{transform-origin:33px 72px;transition:transform .6s cubic-bezier(.3,1.3,.5,1)}.siena .ar{transform-origin:67px 72px;transition:transform .6s cubic-bezier(.3,1.3,.5,1)}
+.siena.p-wave .ar{transform:rotate(-145deg)}.siena.anim.p-wave .ar{animation:wave 1.1s ease-in-out infinite}@keyframes wave{0%,100%{transform:rotate(-130deg)}50%{transform:rotate(-160deg)}}
+.siena.p-welcome .al{transform:rotate(70deg)}.siena.p-welcome .ar{transform:rotate(-70deg)}
+.siena.p-cheer .al{transform:rotate(150deg)}.siena.p-cheer .ar{transform:rotate(-150deg)}.siena.anim.p-cheer .bod{animation:hop .8s ease-in-out infinite}@keyframes hop{50%{transform:translateY(-7px)}}
+.siena .up{transform-origin:50px 108px}.siena.anim.p-wave .up{animation:sh 1.1s ease-in-out infinite}@keyframes sh{0%,100%{transform:rotate(1deg)}50%{transform:rotate(-4deg) translateY(-1.5px)}}
+.siena.anim .hair{animation:sway 3.4s ease-in-out infinite;transform-origin:50px 14px}@keyframes sway{0%,100%{transform:rotate(-2.5deg)}50%{transform:rotate(2.5deg)}}
+.siena .spk{opacity:0}.siena.p-wave .spk,.siena.p-cheer .spk{opacity:1}.siena.p-wave .spk2{opacity:0}.siena.anim .spk{animation:tw 1.1s ease-in-out infinite}.siena.anim.p-wave .spk2{animation:none}@keyframes tw{50%{opacity:.2}}

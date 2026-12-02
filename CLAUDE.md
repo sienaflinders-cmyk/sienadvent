@@ -45,5 +45,11 @@ Unlock logic around 07:00 London (mocked clock, incl. GMT) · picker never repea
 - Live: https://sienadvent.sienaflinders.workers.dev · Repo: github.com/sienaflinders-cmyk/sienadvent (private).
 - Screenshots via the built-in browser pane at 390×844 (no Playwright MCP).
 
+## Code map
+- `scripts/port_dc.py` converts reference .dc.html → JSX. `src/house/HouseArt.tsx` and `src/siena/SienaArt.tsx` are GENERATED: never hand-edit the drawing.
+- `src/house/House.tsx` window-state logic; `src/siena/Siena.tsx` poses; `src/stage/*` camera presets, ground, controls, design scale (k = width/390).
+- `shared/content.ts` imports content JSON (never friends.json).
+- If the dev page is blank: `rm -rf node_modules/.vite` and restart the dev server.
+
 ## Status
-- [x] a scaffold + hello deploy · [ ] b house + Siena · [ ] c arrival + bubbles · [ ] d windows/opening/reveal · [ ] e Worker API + KV + tests · [ ] f invites + PWA · [ ] g Studio + Access · [ ] h final deploy + Kako checklist
+- [x] a scaffold + hello deploy · [x] b house + Siena (debug URL params ?today ?view=door ?door=open ?pose= in App.tsx are temporary, replaced in slice c) · [ ] c arrival + bubbles · [ ] d windows/opening/reveal · [ ] e Worker API + KV + tests · [ ] f invites + PWA · [ ] g Studio + Access · [ ] h final deploy + Kako checklist

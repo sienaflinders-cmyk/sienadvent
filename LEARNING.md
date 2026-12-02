@@ -13,3 +13,8 @@ One line per new idea, in plain English.
 - **Personal access token:** GitHub no longer accepts your normal password from Git; a token is a password made for one job (here: write to one repo), and it must never be pasted into a chat.
 - **Keychain:** after the first successful login, the Mac remembers the token, so a deleted token has to be erased from the keychain before a new one can be used.
 - **"Rejected, fetch first":** GitHub had a commit my Mac didn't (the `trial` file), so I merged it in before pushing rather than overwriting it.
+- **Porting, not redrawing:** a small script (`scripts/port_dc.py`) copied the house and Siena from the design files into React automatically, so not a single coordinate or colour was retyped by hand.
+- **React component:** a reusable piece of screen (like `<House today={3} />`) that redraws itself when you give it different inputs ("props").
+- **Scoped CSS:** prefixing every house style with `.house` stops it clashing with a different screen that happens to use the same class name.
+- **Design scale:** the design is drawn for a 390-px-wide phone; the app multiplies everything by (your screen width ÷ 390) so it fits any iPhone.
+- **Stuck dev server:** when the page went blank, the browser was waiting for one React file that Vite's cache never sent; deleting `node_modules/.vite` and restarting fixed it.
