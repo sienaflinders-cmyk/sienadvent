@@ -10,3 +10,6 @@ One line per new idea, in plain English.
 - **.gitignore** lists files Git must never save, which is how friends' names stay off GitHub.
 - **Install scripts** are bits of code a package runs when installed; npm now asks before running them, so I only approve well-known ones (esbuild, Cloudflare's workerd).
 - **workers.dev** gives every Worker a free web address; a brand-new one can take a minute or two before it answers (error 1042 meant "not ready yet").
+- **Personal access token:** GitHub no longer accepts your normal password from Git; a token is a password made for one job (here: write to one repo), and it must never be pasted into a chat.
+- **Keychain:** after the first successful login, the Mac remembers the token, so a deleted token has to be erased from the keychain before a new one can be used.
+- **"Rejected, fetch first":** GitHub had a commit my Mac didn't (the `trial` file), so I merged it in before pushing rather than overwriting it.
