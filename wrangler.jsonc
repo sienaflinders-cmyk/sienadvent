@@ -1,6 +1,9 @@
 {
-  // Cloudflare Worker config. The Worker answers /api/* and /join/*;
-  // everything else is the React app, served as static assets.
+  // Two Workers from one codebase, sharing one KV namespace:
+  //   sienadvent         friends' app (ROLE=app): /join, /api, the house. /studio is 404 here.
+  //   sienadvent-studio  Siena's Studio (ROLE=studio), deployed with CLOUDFLARE_ENV=studio.
+  //                      Its whole workers.dev address sits behind Cloudflare Access,
+  //                      and the Worker also checks the Access token itself.
   "$schema": "node_modules/wrangler/config-schema.json",
   "name": "sienadvent",
   "main": "worker/index.ts",
@@ -8,14 +11,40 @@
   "assets": {
     "binding": "ASSETS",
     "not_found_handling": "single-page-application",
-    "run_worker_first": ["/api/*", "/join/*", "/manifest.webmanifest"]
+    "run_worker_first": ["/api/*", "/join/*", "/manifest.webmanifest", "/studio", "/studio/*"]
   },
-  // One KV namespace for quotes, invites and settings.
+  "vars": { "ROLE": "app" },
+  // No per-version preview addresses: there should be exactly one way in.
+  "preview_urls": false,
   "kv_namespaces": [{ "binding": "SIENADVENT", "id": "066d1dda583c4b0fb1b1719407d84cbe" }],
   // Simple rate limits: 60 API requests a minute per invite; 10 login tries a minute per IP.
   "ratelimits": [
     { "name": "API_LIMIT", "namespace_id": "2612", "simple": { "limit": 60, "period": 60 } },
     { "name": "LOGIN_LIMIT", "namespace_id": "2613", "simple": { "limit": 10, "period": 60 } }
   ],
-  "observability": { "enabled": true }
+  "observability": { "enabled": true },
+
+  "env": {
+    "studio": {
+      "name": "sienadvent-studio",
+      "preview_urls": false,
+      "assets": {
+        "binding": "ASSETS",
+        "not_found_handling": "single-page-application",
+        "run_worker_first": true
+      },
+      "vars": {
+        "ROLE": "studio",
+        "APP_URL": "https://sienadvent.sienaflinders.workers.dev",
+        // Filled in after turning on Cloudflare Access (see README / Siena's steps).
+        // Until both are set, Studio refuses every request.
+        "ACCESS_TEAM_DOMAIN": "",
+        "ACCESS_AUD": ""
+      },
+      "kv_namespaces": [{ "binding": "SIENADVENT", "id": "066d1dda583c4b0fb1b1719407d84cbe" }],
+      // Studio is behind Access, so it needs no rate limits.
+      "ratelimits": [],
+      "observability": { "enabled": true }
+    }
+  }
 }

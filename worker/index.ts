@@ -8,6 +8,8 @@ import * as api from './api';
 import { cookieHeader, fullCode, getInvite, readCookie, sixFrom, type Invite } from './invites';
 import { manifest } from './manifest';
 import { getSettings } from './settings';
+import { verifyAccess } from './access';
+import { studio } from './studio';
 
 const SECURITY_HEADERS: Record<string, string> = {
   'X-Robots-Tag': 'noindex, nofollow',
@@ -42,10 +44,30 @@ async function clockFor(invite: Invite, env: Env, now: Date): Promise<Date> {
   return testOffsetSeconds ? new Date(now.getTime() + testOffsetSeconds * 1000) : now;
 }
 
-export async function handle(request: Request, env: Env, now: Date): Promise<Response> {
+/** The Studio Worker: everything needs a valid Cloudflare Access token. */
+async function handleStudio(request: Request, env: Env, now: Date, fetcher?: typeof fetch): Promise<Response> {
+  const access = await verifyAccess(request, env, now, fetcher);
+  if (!access.ok) return new Response(`Studio is locked (${access.why}).`, { status: 403, headers: { 'Cache-Control': 'no-store' } });
+  const url = new URL(request.url);
+  if (url.pathname.startsWith('/api/studio/')) return studio(request, env, now);
+  if (url.pathname.startsWith('/api/')) return api.json({ error: 'Not found' }, 404);
+  if (url.pathname === '/') return Response.redirect(new URL('/studio', url).toString(), 302);
+  // The Studio page itself (and its scripts/styles) come from the same static files.
+  const res = await env.ASSETS.fetch(request);
+  const out = new Response(res.body, res);
+  out.headers.set('Cache-Control', 'no-store');
+  return out;
+}
+
+export async function handle(request: Request, env: Env, now: Date, fetcher?: typeof fetch): Promise<Response> {
+  if (env.ROLE === 'studio') return handleStudio(request, env, now, fetcher);
+
   const url = new URL(request.url);
   const path = url.pathname;
   const secure = url.protocol === 'https:';
+
+  // Studio never exists on the friends' address.
+  if (path === '/studio' || path.startsWith('/studio/') || path.startsWith('/api/studio/')) return new Response('Not found', { status: 404 });
 
   // /join/<code>: log in and show the app *at this URL*, so "Add to Home Screen"
   // remembers the friend's own link whichever way iOS picks the start page.

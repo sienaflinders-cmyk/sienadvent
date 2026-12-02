@@ -35,6 +35,12 @@ export type CalendarProps = {
   intro: boolean;
   /** Called when the friend leaves the intro (so it isn't shown again). */
   onIntroDone?: () => void;
+  /** Where quotes come from (default: the friends' API). Studio preview passes its own. */
+  loadQuote?: (day: number) => Promise<string>;
+  /** Name under which opened windows are remembered (default: name). */
+  memoryKey?: string;
+  /** Studio preview: never show the iPhone install hint. */
+  preview?: boolean;
 };
 
 type Phase = 'arrive' | 'greet' | 'explore';
@@ -43,7 +49,7 @@ type Seq = 'idle' | 'opening' | 'burst' | 'reveal';
 const DEEP_EASE = 'cubic-bezier(.55,0,.25,1)';
 
 // The whole friend-facing screen: arrival, bubbles, the house you can move around.
-export default function Calendar({ name, openDay, tod, weather, intro, onIntroDone }: CalendarProps) {
+export default function Calendar({ name, openDay, tod, weather, intro, onIntroDone, loadQuote = fetchQuote, memoryKey = name, preview = false }: CalendarProps) {
   // The day the house shows (glowing window, bubbles, chip). Before 3 Dec it is 3,
   // but window 3 stays locked until openDay reaches 3.
   const today = Math.min(25, Math.max(3, openDay));
@@ -52,20 +58,20 @@ export default function Calendar({ name, openDay, tod, weather, intro, onIntroDo
   const [phase, setPhase] = useState<Phase>('arrive');
   const [doorOpen, setDoorOpen] = useState(false);
   const [bi, setBi] = useState(0);
-  const [opened, setOpened] = useState(() => loadOpened(name));
+  const [opened, setOpened] = useState(() => loadOpened(memoryKey));
   const [seq, setSeq] = useState<Seq>('idle');
   const [fade, setFade] = useState(0);
   const [revealDay, setRevealDay] = useState<number | null>(null);
   const [quote, setQuote] = useState('');
   const [wig, setWig] = useState<number | null>(null);
   const [toast, setToast] = useState<string | null>(null);
-  const [iosGuide, setIosGuide] = useState(shouldShowIosGuide);
+  const [iosGuide, setIosGuide] = useState(() => !preview && shouldShowIosGuide());
   const timers = useRef<number[]>([]);
   const toastTimer = useRef<number | undefined>(undefined);
   const wigTimer = useRef<number | undefined>(undefined);
   useEffect(() => () => { clearTimeout(toastTimer.current); clearTimeout(wigTimer.current); }, []);
   // Changing friend (e.g. Studio preview) loads that friend's opened windows.
-  useEffect(() => setOpened(loadOpened(name)), [name]);
+  useEffect(() => setOpened(loadOpened(memoryKey)), [memoryKey]);
 
   const later = (f: () => void, ms: number) => timers.current.push(window.setTimeout(f, ms));
   const clear = () => { timers.current.forEach(clearTimeout); timers.current = []; };
@@ -98,7 +104,7 @@ export default function Calendar({ name, openDay, tod, weather, intro, onIntroDo
   const showReveal = (day: number) => {
     setQuote('');
     setRevealDay(day);
-    fetchQuote(day).then(setQuote, () => setQuote(''));
+    loadQuote(day).then(setQuote, () => setQuote(''));
   };
 
   // Tap on a window. Locked: wiggle + toast. Opened: show its card again.
@@ -133,9 +139,9 @@ export default function Calendar({ name, openDay, tod, weather, intro, onIntroDo
     setSeq('opening');
     if (far) camera.go(near, 900);
     later(() => {
-      setOpened((o) => { const next = { ...o, [day]: true }; saveOpened(name, next); return next; });
+      setOpened((o) => { const next = { ...o, [day]: true }; saveOpened(memoryKey, next); return next; });
       setQuote('');
-      fetchQuote(day).then(setQuote, () => setQuote(''));
+      loadQuote(day).then(setQuote, () => setQuote(''));
     }, lead);
     later(() => setSeq('burst'), lead + 450);
     later(() => camera.go(deep, 1300, DEEP_EASE), lead + 650);

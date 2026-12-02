@@ -58,10 +58,13 @@ Unlock logic around 07:00 London (mocked clock, incl. GMT) · picker never repea
 - `/manifest.webmanifest` is made per invite by the Worker (start_url = own /join link). vite-plugin-pwa only builds the service worker (manifest: false); its navigateFallbackDenylist must keep /join, /api, /studio, /manifest.
 - **Test clock** (tester invites only = Siena): KV `settings.testOffsetSeconds`; `node scripts/test-clock.mjs --remote --to <ISO>` / `--off`. ON since 2 Dec night → MUST be `--off` before Thu 3 Dec 07:00.
 - Dev quirk: if the hidden browser pane shows a blank dev page, test with curl or the live site; `rm -rf node_modules/.vite` if Vite's deps really are stuck.
+- Studio = second Worker `sienadvent-studio` (https://sienadvent-studio.sienaflinders.workers.dev), `CLOUDFLARE_ENV=studio`, `npm run deploy:studio`, local `npm run dev:studio` (port 5174, `.dev.vars` DEV_SKIP_ACCESS=1 localhost only). Studio Worker verifies `Cf-Access-Jwt-Assertion` (worker/access.ts) and fails closed if ACCESS_* vars are empty. Friends' Worker 404s /studio and /api/studio. `preview_urls: false` on both.
+- Studio API worker/studio.ts: state, quote GET/PUT, friends POST/PATCH (disable), test-clock PUT. UI src/studio/* (lazy-loaded). Preview = iframe /studio/preview using Calendar props loadQuote/memoryKey/preview.
+- Only one Vite dev server per project at a time (stop one before starting the other).
 - Opened windows: localStorage `sienadvent:opened:<name>`; intro: `sienadvent:introSeen:<name>`. Opening sequence lives in Calendar.tsx (`openWindow`), Burst/Reveal/Toast in src/screens.
 - Stage uses `overflow: clip` (hidden let focus scroll it sideways).
 - `shared/content.ts` imports content JSON (never friends.json).
 - If the dev page is blank: `rm -rf node_modules/.vite` and restart the dev server.
 
 ## Status
-- [x] a scaffold + hello deploy · [x] b house + Siena · [x] c arrival + bubbles + camera + sky/weather (test URL params in App.tsx: ?name ?today ?tod ?weather ?intro=always|never — keep for Studio preview, real name/day come from Worker in e/f) · [ ] c arrival + bubbles · [x] d windows/opening/reveal · [ ] e Worker API + KV + tests · [x] f invites + PWA (49 tests) · [ ] g Studio + Access · [ ] h final deploy + Kako checklist
+- [x] a scaffold + hello deploy · [x] b house + Siena · [x] c arrival + bubbles + camera + sky/weather (test URL params in App.tsx: ?name ?today ?tod ?weather ?intro=always|never — keep for Studio preview, real name/day come from Worker in e/f) · [ ] c arrival + bubbles · [x] d windows/opening/reveal · [ ] e Worker API + KV + tests · [x] f invites + PWA (49 tests) · [x] g Studio + Access (59 tests; Access dashboard setup pending → set ACCESS_TEAM_DOMAIN + ACCESS_AUD in wrangler.jsonc env.studio.vars, `npm run deploy:studio`) · [ ] h final deploy + Kako checklist

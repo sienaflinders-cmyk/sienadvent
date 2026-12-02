@@ -39,3 +39,9 @@ One line per new idea, in plain English.
 - **Service worker:** a helper script the phone keeps so the app opens fast and even offline; it must never answer /join or /api from its cache, or logging in would break.
 - **Test clock:** a setting that shifts time only for Siena's invite, so she can try tomorrow's window tonight without affecting anyone else.
 - **KV is "eventually consistent":** a new value can take up to a minute to reach every Cloudflare data centre.
+- **Two Workers, one codebase:** the same code is deployed twice with a different ROLE setting, so Studio lives on its own address that can be locked as a whole, while friends' address simply has no /studio.
+- **Cloudflare Access:** a guard in front of an address that only lets in emails you list, after they type a one-time PIN sent to that email.
+- **JWT:** a signed note Access attaches to every request it lets through; the Worker checks the signature with Cloudflare's public keys, so a fake note is rejected even if Access were switched off.
+- **Fail closed:** until Access is set up, Studio refuses everyone, rather than accidentally letting everyone in.
+- **Lazy loading:** Studio's code is only downloaded when someone opens /studio, so friends' phones don't carry it.
+- **iframe preview:** Studio shows the real friend screen in a phone-sized frame, with its own memory of opened windows.

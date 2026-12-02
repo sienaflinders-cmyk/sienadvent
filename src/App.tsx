@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { lazy, Suspense, useEffect, useState } from 'react';
 import Calendar from './screens/Calendar';
 import CodeEntry from './screens/CodeEntry';
 import { hasSeenIntro, markIntroSeen } from './introSeen';
@@ -21,7 +21,17 @@ function useClock() {
 
 const Blank = () => <div style={{ width: '100vw', height: '100dvh', background: '#FAF5ED' }} />;
 
+// Studio is only reachable on the Studio Worker's address (the friends' Worker 404s /studio).
+const Studio = lazy(() => import('./studio/Studio'));
+const StudioPreview = lazy(() => import('./studio/StudioPreview'));
+
 export default function App() {
+  if (location.pathname === '/studio/preview') return <Suspense fallback={<Blank />}><StudioPreview /></Suspense>;
+  if (location.pathname.startsWith('/studio')) return <Suspense fallback={<Blank />}><Studio /></Suspense>;
+  return <FriendApp />;
+}
+
+function FriendApp() {
   const me = useMe();
   if (me.status === 'loading') return <Blank />;
   if (me.status === 'out') return <CodeEntry badLink={q.get('invite') === 'invalid'} />;

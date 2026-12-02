@@ -7,7 +7,9 @@
     "dev": "vite",
     "build": "tsc -b && vite build",
     "preview": "vite preview",
+    "dev:studio": "CLOUDFLARE_ENV=studio vite --port 5174 --strictPort",
     "deploy": "npm run build && wrangler deploy",
+    "deploy:studio": "CLOUDFLARE_ENV=studio npm run build && wrangler deploy",
     "test": "vitest run"
   },
   "dependencies": {
