@@ -139,10 +139,14 @@ function Friends({ state, onChange }: { state: StudioState; onChange: () => void
   const [name, setName] = useState('');
   const [greeting, setGreeting] = useState('');
   const [msg, setMsg] = useState<string | null>(null);
+  // Cloudflare's KV list can take up to a minute to include a new friend, so
+  // show the one just added straight away instead of waiting for the list.
+  const [added, setAdded] = useState<Friend | null>(null);
   const add = async () => {
     setMsg(null);
-    try { const f = await studioApi.addFriend(name, greeting); setName(''); setGreeting(''); setMsg(`Added ${f.name}. Their link is below.`); onChange(); } catch (e) { setMsg((e as Error).message); }
+    try { const f = await studioApi.addFriend(name, greeting); setName(''); setGreeting(''); setAdded(f); setMsg(`Added ${f.name}. Their link is just below.`); onChange(); } catch (e) { setMsg((e as Error).message); }
   };
+  const pending = added && !state.friends.some((f) => f.six === added.six) ? added : null;
   return (
     <section>
       <div className="card">
@@ -154,6 +158,7 @@ function Friends({ state, onChange }: { state: StudioState; onChange: () => void
         </div>
         {msg && <p className="muted">{msg}</p>}
       </div>
+      {pending && <FriendRow f={pending} onChange={onChange} />}
       {state.friends.map((f) => <FriendRow key={f.six} f={f} onChange={onChange} />)}
     </section>
   );

@@ -49,3 +49,4 @@ One line per new idea, in plain English.
 - **Checking live, not just locally:** after deploying, I asked the real site the same questions a phone would (as Kako, as me, with no invite) to prove the rules hold on the internet too.
 - **Automatic deploys (Workers Builds):** Cloudflare watches GitHub; every push to `main` builds the app and deploys it, so the iPad-and-push routine never needs my Mac's terminal for deploying.
 - **Launch checklist:** writing the steps down (LAUNCH.md) before the big moment means 07:00 is just ticking boxes, not remembering.
+- **Eventually consistent lists:** KV's list of keys can lag a minute behind a new save, so Studio now shows a just-added friend straight from the save's reply instead of waiting for the list.
