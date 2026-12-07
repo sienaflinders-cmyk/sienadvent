@@ -7,6 +7,7 @@ import WeatherLayer from '../scene/WeatherLayer';
 import Bubble from './Bubble';
 import Burst from './Burst';
 import Reveal from './Reveal';
+import GameScreen from '../games/GameScreen';
 import Toast from './Toast';
 import IosInstallGuide from '../install/IosInstallGuide';
 import { dismissIosGuide, shouldShowIosGuide } from '../install/ios';
@@ -41,6 +42,8 @@ export type CalendarProps = {
   memoryKey?: string;
   /** Studio preview: never show the iPhone install hint. */
   preview?: boolean;
+  /** Windows that are games: tapping one opens the game until it's finished. */
+  gameDays?: number[];
 };
 
 type Phase = 'arrive' | 'greet' | 'explore';
@@ -49,7 +52,7 @@ type Seq = 'idle' | 'opening' | 'burst' | 'reveal';
 const DEEP_EASE = 'cubic-bezier(.55,0,.25,1)';
 
 // The whole friend-facing screen: arrival, bubbles, the house you can move around.
-export default function Calendar({ name, openDay, tod, weather, intro, onIntroDone, loadQuote = fetchQuote, memoryKey = name, preview = false }: CalendarProps) {
+export default function Calendar({ name, openDay, tod, weather, intro, onIntroDone, loadQuote = fetchQuote, memoryKey = name, preview = false, gameDays = [] }: CalendarProps) {
   // The day the house shows (glowing window, bubbles, chip). Before 3 Dec it is 3,
   // but window 3 stays locked until openDay reaches 3.
   const today = Math.min(25, Math.max(3, openDay));
@@ -65,6 +68,7 @@ export default function Calendar({ name, openDay, tod, weather, intro, onIntroDo
   const [quote, setQuote] = useState('');
   const [wig, setWig] = useState<number | null>(null);
   const [toast, setToast] = useState<string | null>(null);
+  const [gameDay, setGameDay] = useState<number | null>(null);
   const [iosGuide, setIosGuide] = useState(() => !preview && shouldShowIosGuide());
   const timers = useRef<number[]>([]);
   const toastTimer = useRef<number | undefined>(undefined);
@@ -121,6 +125,9 @@ export default function Calendar({ name, openDay, tod, weather, intro, onIntroDo
     leaveIntro();
     setPhase('explore');
     setToast(null);
+    // A game window always goes to its game screen first (to play, or once
+    // finished: share, leaderboard, open). Its "Open" runs the usual opening.
+    if (gameDays.includes(day)) { setGameDay(day); return; }
     if (opened[day]) { showReveal(day); return; }
     openWindow(day);
   };
@@ -216,6 +223,13 @@ export default function Calendar({ name, openDay, tod, weather, intro, onIntroDo
         {toast && <Toast text={toast} />}
         {iosGuide && phase === 'explore' && seq === 'idle' && !intro && (
           <IosInstallGuide onClose={() => { dismissIosGuide(); setIosGuide(false); }} />
+        )}
+        {gameDay !== null && (
+          <GameScreen
+            day={gameDay}
+            onOpen={() => { const d = gameDay; setGameDay(null); if (opened[d]) showReveal(d); else openWindow(d); }}
+            onClose={() => setGameDay(null)}
+          />
         )}
         {revealDay !== null && <Reveal day={revealDay} quote={quote} onClose={closeReveal} />}
       </div>

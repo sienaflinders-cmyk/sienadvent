@@ -1,0 +1,55 @@
+/* Game windows. Only the house tokens and fonts (DESIGN.md); sizes in the 390-wide design frame. */
+.game-in{position:absolute;inset:0;padding:18px 16px calc(14px + env(safe-area-inset-bottom));box-sizing:border-box;display:flex;flex-direction:column;align-items:center;gap:10px}
+.game-head{width:100%;display:flex;justify-content:space-between;align-items:center}
+.game-label{font-weight:800;font-size:13px;letter-spacing:.06em;text-transform:uppercase;color:var(--cocoa)}
+.game-title{font-family:var(--font-hand);font-size:24px;line-height:1.15;text-align:center;color:var(--ink);min-height:28px}
+.game-wait{flex:1;display:flex;align-items:center}
+.game-note{font-size:15px;color:var(--cocoa);text-align:center;margin:8px 0}
+
+/* The grid */
+.wg-grid{display:flex;flex-direction:column;gap:6px;margin:auto 0}
+.wg-row{display:flex;gap:6px}
+.wg-row.shake{animation:wg-shake .45s ease}
+@keyframes wg-shake{20%{transform:translateX(-7px)}40%{transform:translateX(7px)}60%{transform:translateX(-5px)}80%{transform:translateX(4px)}}
+.wg-tile{width:50px;height:50px;box-sizing:border-box;border:2px solid var(--frost);border-radius:10px;background:var(--snow);display:flex;align-items:center;justify-content:center;font:30px/1 var(--font-hand);color:var(--ink)}
+.wg-tile.typed{border-color:var(--ink);animation:wg-pop .12s ease-out}
+@keyframes wg-pop{50%{transform:scale(1.08)}}
+.wg-tile.g{background:var(--forest);border-color:var(--forest);color:var(--snow)}
+.wg-tile.y{background:var(--gold);border-color:var(--gold);color:var(--ink)}
+.wg-tile.x{background:var(--sage);border-color:var(--sage);color:var(--cocoa)}
+.wg-tile.flip{animation:wg-flip .5s ease both}
+@keyframes wg-flip{0%{transform:rotateX(0);background:var(--snow);border-color:var(--ink);color:var(--ink)}49%{background:var(--snow);border-color:var(--ink);color:var(--ink)}50%{transform:rotateX(90deg)}100%{transform:rotateX(0)}}
+
+/* Our own keyboard */
+.wg-keys{margin-top:auto;width:100%;display:flex;flex-direction:column;gap:7px}
+.wg-krow{display:flex;justify-content:center;gap:5px}
+.wg-key{flex:0 0 31px;height:52px;padding:0;border:2px solid var(--forest);border-radius:10px;background:var(--snow);color:var(--forest);font:800 16px var(--font-ui);cursor:pointer;display:flex;align-items:center;justify-content:center;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+.wg-key:active{transform:translateY(1px)}
+.wg-key.wide{flex:0 0 50px;font-size:13px}
+.wg-key.g{background:var(--forest);color:var(--snow)}
+.wg-key.y{background:var(--gold);border-color:var(--gold);color:var(--ink)}
+.wg-key.x{background:var(--sage);border-color:var(--sage);color:var(--denim)}
+.wg-key:focus-visible{outline:3px solid var(--cranberry);outline-offset:2px}
+
+/* Finished */
+.game-end{margin-top:auto;width:100%;display:flex;flex-direction:column;align-items:center;gap:10px}
+.game-answer{font-family:var(--font-hand);font-size:22px;color:var(--cranberry)}
+.game-answer b{letter-spacing:.08em;color:var(--ink)}
+.game-ghost{flex:1;background:var(--snow);color:var(--forest);border:2px solid var(--forest)}
+
+/* Little message, same look as the house toast */
+.game-msg{position:absolute;left:50%;top:116px;transform:translateX(-50%);background:var(--forest);color:var(--snow);border-radius:14px;padding:10px 16px;font-weight:700;font-size:15px;white-space:nowrap;pointer-events:none}
+
+/* Leaderboard */
+.game-sheet{position:absolute;inset:0;background:rgba(46,39,36,.35);display:flex;align-items:center;justify-content:center;padding:16px}
+.game-board{width:100%;max-width:340px;box-sizing:border-box;background:var(--snow);border:6px solid var(--caramel);outline:2.5px solid var(--ink);border-radius:24px 24px 14px 14px;padding:18px 16px 16px;display:flex;flex-direction:column;gap:12px;max-height:80%;overflow:auto}
+.game-board-title{font-family:var(--font-hand);font-size:26px;text-align:center}
+.game-list{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px}
+.game-list li{display:grid;grid-template-columns:26px 1fr auto auto;gap:10px;align-items:center;padding:8px 10px;border-radius:12px;background:var(--cream);font-size:15px}
+.game-list li.me{background:var(--gold)}
+.game-rank{font-family:var(--font-hand);font-size:22px;text-align:center;color:var(--cranberry)}
+.game-name{font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.game-score{font-family:var(--font-hand);font-size:20px}
+.game-time{font-size:13px;color:var(--cocoa);font-variant-numeric:tabular-nums}
+
+@media (prefers-reduced-motion:reduce){.wg-tile.flip,.wg-tile.typed,.wg-row.shake{animation:none}}

@@ -1,6 +1,7 @@
+import { apiFetch } from './apiFetch';
 import { useEffect, useState } from 'react';
 
-export type Today = { day: number; secondsUntilNextUnlock: number | null };
+export type Today = { day: number; secondsUntilNextUnlock: number | null; games?: number[] };
 
 // Asks the Worker which window is open, and asks again right after the next 07:00.
 export function useToday(): Today | null {
@@ -10,7 +11,7 @@ export function useToday(): Today | null {
     let cancelled = false;
     const load = async () => {
       try {
-        const res = await fetch('/api/today', { credentials: 'same-origin' });
+        const res = await apiFetch('/api/today');
         if (!res.ok) throw new Error(String(res.status));
         const t = (await res.json()) as Today;
         if (cancelled) return;

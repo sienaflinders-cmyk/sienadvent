@@ -55,6 +55,7 @@ function Friend({ name }: { name: string }) {
       tod={tod}
       weather={weather}
       intro={intro}
+      gameDays={server.games}
       onIntroDone={() => { markIntroSeen(name); setSeen(true); }}
     />
   );

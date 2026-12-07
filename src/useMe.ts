@@ -1,3 +1,4 @@
+import { apiFetch } from './apiFetch';
 import { useEffect, useState } from 'react';
 
 export type Me = { status: 'loading' } | { status: 'in'; name: string } | { status: 'out' };
@@ -9,7 +10,7 @@ export function useMe(): Me {
     let cancelled = false;
     const load = async () => {
       try {
-        const res = await fetch('/api/me', { credentials: 'same-origin' });
+        const res = await apiFetch('/api/me');
         if (cancelled) return;
         if (res.status === 401) return setMe({ status: 'out' });
         if (!res.ok) throw new Error(String(res.status));
