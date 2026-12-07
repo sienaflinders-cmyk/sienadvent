@@ -10,6 +10,7 @@ import { manifest } from './manifest';
 import { getSettings } from './settings';
 import { clearSessionCookie, hasSession, passwordMatches, sessionCookie, studioConfigured } from './studioAuth';
 import { studio } from './studio';
+import { gameDays, gameQuote, gameRoute } from './games/api';
 
 const SECURITY_HEADERS: Record<string, string> = {
   'X-Robots-Tag': 'noindex, nofollow',
@@ -37,9 +38,21 @@ async function who(request: Request, env: Env): Promise<{ six: string; invite: I
   return invite ? { six, invite } : null;
 }
 
-/** Real time, or the test clock for tester invites. */
-async function clockFor(invite: Invite, env: Env, now: Date): Promise<Date> {
+/** Header the app sends when its address has ?date=… (tester invites only). */
+export const DATE_HEADER = 'X-Sienadvent-Date';
+
+/** "2026-12-08" means midday London that day; a full ISO time is used as it is. */
+export function parseTestDate(v: string | null): Date | null {
+  if (!v) return null;
+  const d = new Date(/^\d{4}-\d{2}-\d{2}$/.test(v) ? v + 'T12:00:00Z' : v);
+  return isNaN(d.getTime()) ? null : d;
+}
+
+/** Real time; for tester invites, ?date=… (sent as a header) or else the test clock. */
+async function clockFor(invite: Invite, env: Env, now: Date, request: Request): Promise<Date> {
   if (!invite.tester) return now;
+  const pretend = parseTestDate(request.headers.get(DATE_HEADER));
+  if (pretend) return pretend;
   const { testOffsetSeconds } = await getSettings(env);
   return testOffsetSeconds ? new Date(now.getTime() + testOffsetSeconds * 1000) : now;
 }
@@ -122,18 +135,25 @@ export async function handle(request: Request, env: Env, now: Date): Promise<Res
   }
 
   if (path.startsWith('/api/')) {
-    if (request.method !== 'GET') return api.json({ error: 'Method not allowed' }, 405);
     const me = await who(request, env);
     if (!me) {
       if (await limited(env.LOGIN_LIMIT, ip(request))) return api.json({ error: 'Slow down a little' }, 429);
       return api.json({ error: 'Not logged in' }, 401);
     }
     if (await limited(env.API_LIMIT, me.six)) return api.json({ error: 'Slow down a little' }, 429);
-    const clock = await clockFor(me.invite, env, now);
+    const clock = await clockFor(me.invite, env, now, request);
+    const game = await gameRoute(request, env, me, clock, now);
+    if (game) return game;
+    if (request.method !== 'GET') return api.json({ error: 'Method not allowed' }, 405);
     if (path === '/api/me') return api.json({ name: me.invite.greetingName });
-    if (path === '/api/today') return api.today(clock);
+    if (path === '/api/today') return api.today(clock, await gameDays(env));
     const m = path.match(/^\/api\/day\/(\d{1,2})$/);
-    if (m) return api.day(Number(m[1]), env, clock);
+    if (m) {
+      const n = Number(m[1]);
+      const open = await api.day(n, env, clock, false);
+      if (open.status !== 200) return open;
+      return (await gameQuote(n, env, me)) ?? api.day(n, env, clock);
+    }
     return api.json({ error: 'Not found' }, 404);
   }
 

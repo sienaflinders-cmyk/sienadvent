@@ -17,6 +17,8 @@
   // No per-version preview addresses: there should be exactly one way in.
   "preview_urls": false,
   "kv_namespaces": [{ "binding": "SIENADVENT", "id": "066d1dda583c4b0fb1b1719407d84cbe" }],
+  // D1 (free tier): game days and each friend's guesses. Tables in migrations/.
+  "d1_databases": [{ "binding": "DB", "database_name": "sienadvent", "database_id": "02ee93d0-c2f5-4715-a796-374b4eeff1fb", "migrations_dir": "migrations" }],
   // Simple rate limits: 60 API requests a minute per invite; 10 login tries a minute per IP.
   "ratelimits": [
     { "name": "API_LIMIT", "namespace_id": "2612", "simple": { "limit": 60, "period": 60 } },
@@ -38,6 +40,7 @@
         "APP_URL": "https://sienadvent.sienaflinders.workers.dev"
       },
       "kv_namespaces": [{ "binding": "SIENADVENT", "id": "066d1dda583c4b0fb1b1719407d84cbe" }],
+      "d1_databases": [{ "binding": "DB", "database_name": "sienadvent", "database_id": "02ee93d0-c2f5-4715-a796-374b4eeff1fb", "migrations_dir": "migrations" }],
       // 5 password tries a minute per IP.
       "ratelimits": [{ "name": "STUDIO_LOGIN_LIMIT", "namespace_id": "2614", "simple": { "limit": 5, "period": 60 } }],
       "observability": { "enabled": true }

@@ -91,7 +91,7 @@ describe('GET /api/today and /api/day/:n', () => {
 
   it('says day 2 and the seconds until 07:00 the night before launch', async () => {
     const res = await handle(req('/api/today', { cookie: 'x7k2pq' }), env().env, at('2026-12-02T19:00:00Z'));
-    expect(await res.json()).toEqual({ day: 2, secondsUntilNextUnlock: 12 * 3600 });
+    expect(await res.json()).toEqual({ day: 2, secondsUntilNextUnlock: 12 * 3600, games: [] });
   });
 
   it('refuses a future window with 403 and never reads its quote', async () => {
