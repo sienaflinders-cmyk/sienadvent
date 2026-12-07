@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { handle } from '../worker/index';
 import type { Env } from '../worker/env';
+import { memoryStore } from '../worker/games/store';
 
 // ---- A pretend KV with get/put/delete/list ----
 function memoryKv(seed: Record<string, unknown> = {}) {
@@ -154,5 +155,27 @@ describe('Studio API', () => {
     expect(s.quotes['3']).toBe('Hi');
     expect(s.friends).toHaveLength(1);
     expect(s.today).toBe(2);
+  });
+});
+
+describe('Studio games', () => {
+  it('needs the password, checks the word, and saves a game', async () => {
+    const games = memoryStore();
+    const { env } = studioEnv({}, { GAMES: games });
+    expect((await call(env, '/api/studio/games', {}, null)).status).toBe(401);
+    const bad = await call(env, '/api/studio/games/8', { method: 'PUT', body: JSON.stringify({ answer: 'four' }) });
+    expect(bad.status).toBe(400);
+    const ok = await call(env, '/api/studio/games/8', { method: 'PUT', body: JSON.stringify({ answer: ' CAROL ', quote_best: 'A', quote_mid: 'B', quote_consolation: 'C' }) });
+    expect(ok.status).toBe(200);
+    expect((await games.game(8))?.answer).toBe('carol');
+    const list = (await (await call(env, '/api/studio/games')).json()) as { games: { day: number }[] };
+    expect(list.games.map((g) => g.day)).toEqual([8]);
+    await call(env, '/api/studio/games/8', { method: 'DELETE' });
+    expect(await games.game(8)).toBeNull();
+  });
+
+  it('the friends’ Worker has no games editing', async () => {
+    const { env } = studioEnv({}, { ROLE: 'app', GAMES: memoryStore() });
+    expect((await call(env, '/api/studio/games', {}, null)).status).toBe(404);
   });
 });

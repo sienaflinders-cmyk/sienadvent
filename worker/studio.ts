@@ -5,6 +5,10 @@
 //   POST  /api/studio/friends            { name, greetingName } -> new invite
 //   PATCH /api/studio/friends/:six       { disabled?, greetingName? }
 //   PUT   /api/studio/test-clock         { to: ISO | null }
+//   GET   /api/studio/games              game days + who has played
+//   PUT   /api/studio/games/:n           { answer, quote_best, quote_mid, quote_consolation }
+//   DELETE /api/studio/games/:n          window n goes back to its normal quote
+//   DELETE /api/studio/games/:n/plays/:six  reset one friend's game (for testing)
 import type { Env } from './env';
 import { json } from './api';
 import { quoteKey, getQuote } from './kv';
@@ -12,6 +16,8 @@ import { fullCode, inviteKey, randomSix, SIX, type Invite } from './invites';
 import { getSettings, type Settings } from './settings';
 import { currentDay, secondsUntilNextUnlock } from '../shared/london';
 import { FIRST_DAY, LAST_DAY } from '../shared/content';
+import { gameStore } from './games/api';
+import { KINDS } from './games/kinds';
 
 export const MAX_QUOTE = 600;
 const cleanName = (s: unknown) => (typeof s === 'string' ? s.trim().replace(/\s+/g, ' ').slice(0, 40) : '');
@@ -121,6 +127,40 @@ export async function studio(request: Request, env: Env, now: Date): Promise<Res
     }
     await env.SIENADVENT.put('settings', JSON.stringify(settings));
     return json({ testClock: settings.testOffsetSeconds ? new Date(now.getTime() + settings.testOffsetSeconds * 1000).toISOString() : null });
+  }
+
+  const g = path.match(/^\/games(?:\/(\d{1,2}))?(?:\/plays\/([a-z0-9]{6}))?$/);
+  if (g) {
+    const store = gameStore(env);
+    if (!store) return json({ error: 'The games database isn’t connected' }, 503);
+    if (!g[1] && method === 'GET') {
+      const games = await store.games();
+      const plays: Record<number, { six: string; name: string; tester: boolean; guesses: number; status: string }[]> = {};
+      await Promise.all(games.map(async (x) => {
+        plays[x.day] = (await store.plays(x.day)).map((p) => ({
+          six: p.six, name: p.name, tester: !!p.tester, guesses: (JSON.parse(p.guesses) as string[]).length, status: p.status,
+        }));
+      }));
+      return json({ games, plays });
+    }
+    const n = Number(g[1]);
+    if (!validDay(n)) return json({ error: 'No such window' }, 404);
+    if (g[2] && method === 'DELETE') { await store.deletePlay(n, g[2]); return json({ ok: true }); }
+    if (!g[2] && method === 'DELETE') { await store.deleteGame(n); return json({ ok: true }); }
+    if (!g[2] && method === 'PUT') {
+      const b = await readBody(request);
+      const checked = KINDS.word.checkAnswer(String(b.answer ?? ''));
+      if (!checked.ok) return json({ error: checked.error }, 400);
+      const quote = (k: string) => {
+        const v = typeof b[k] === 'string' ? (b[k] as string).trim() : '';
+        return v.length > MAX_QUOTE ? null : v;
+      };
+      const [best, mid, cons] = [quote('quote_best'), quote('quote_mid'), quote('quote_consolation')];
+      if (best === null || mid === null || cons === null) return json({ error: `Keep each quote under ${MAX_QUOTE} characters` }, 400);
+      const row = { day: n, kind: 'word' as const, answer: checked.answer, quote_best: best, quote_mid: mid, quote_consolation: cons, updated_at: now.toISOString() };
+      await store.putGame(row);
+      return json(row);
+    }
   }
 
   return json({ error: 'Not found' }, 404);

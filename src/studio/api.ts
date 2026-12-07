@@ -8,6 +8,10 @@ export type StudioState = {
   testClock: string | null;
 };
 
+export type GameRow = { day: number; kind: string; answer: string; quote_best: string; quote_mid: string; quote_consolation: string; updated_at: string };
+export type GamePlay = { six: string; name: string; tester: boolean; guesses: number; status: string };
+export type GamesState = { games: GameRow[]; plays: Record<string, GamePlay[]> };
+
 async function call<T>(path: string, init?: RequestInit): Promise<T> {
   const res = await fetch('/api/studio' + path, {
     credentials: 'same-origin',
@@ -27,5 +31,9 @@ export const studioApi = {
   saveQuote: (n: number, quote: string) => call<{ quote: string }>(`/quote/${n}`, { method: 'PUT', body: JSON.stringify({ quote }) }),
   addFriend: (name: string, greetingName: string) => call<Friend>('/friends', { method: 'POST', body: JSON.stringify({ name, greetingName }) }),
   updateFriend: (six: string, patch: Partial<Pick<Friend, 'disabled' | 'greetingName'>>) => call<Friend>(`/friends/${six}`, { method: 'PATCH', body: JSON.stringify(patch) }),
+  games: () => call<GamesState>('/games'),
+  saveGame: (n: number, g: Pick<GameRow, 'answer' | 'quote_best' | 'quote_mid' | 'quote_consolation'>) => call<GameRow>(`/games/${n}`, { method: 'PUT', body: JSON.stringify(g) }),
+  deleteGame: (n: number) => call<{ ok: true }>(`/games/${n}`, { method: 'DELETE' }),
+  resetPlay: (n: number, six: string) => call<{ ok: true }>(`/games/${n}/plays/${six}`, { method: 'DELETE' }),
   setTestClock: (to: string | null) => call<{ testClock: string | null }>('/test-clock', { method: 'PUT', body: JSON.stringify({ to }) }),
 };

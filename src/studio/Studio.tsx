@@ -1,9 +1,9 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { studioApi, type Friend, type StudioState } from './api';
+import { studioApi, type Friend, type GamesState, type StudioState } from './api';
 import { unlockTime } from '../../shared/london';
 import './studio.css';
 
-type Tab = 'quotes' | 'preview' | 'friends' | 'clock';
+type Tab = 'quotes' | 'games' | 'preview' | 'friends' | 'clock';
 const DAYS = Array.from({ length: 23 }, (_, i) => i + 3);
 
 // Siena's Studio (iPad, Safari): quotes, preview as any friend, friends, test clock.
@@ -31,7 +31,7 @@ export default function Studio() {
         </div>
       </div>
       <div className="tabs" role="tablist">
-        {([['quotes', 'Quotes'], ['preview', 'Preview'], ['friends', 'Friends'], ['clock', 'Test clock']] as const).map(([id, label]) => (
+        {([['quotes', 'Quotes'], ['games', 'Games'], ['preview', 'Preview'], ['friends', 'Friends'], ['clock', 'Test clock']] as const).map(([id, label]) => (
           <button key={id} role="tab" className="tab" aria-selected={tab === id} onClick={() => setTab(id)}>{label}</button>
         ))}
       </div>
@@ -39,6 +39,7 @@ export default function Studio() {
       {!state ? <div className="muted">Loading…</div> : (
         <>
           {tab === 'quotes' && <Quotes state={state} onSaved={reload} />}
+          {tab === 'games' && <Games state={state} />}
           {tab === 'preview' && <Preview state={state} />}
           {tab === 'friends' && <Friends state={state} onChange={reload} />}
           {tab === 'clock' && <Clock state={state} onChange={reload} />}
@@ -238,5 +239,96 @@ function Login({ onIn }: { onIn: () => void }) {
         <p className="muted">You’ll stay logged in on this device for 30 days.</p>
       </form>
     </main>
+  );
+}
+
+// Game windows: a five-letter word friends must guess (6 tries) before the window opens.
+// The quote they get depends on how many guesses it took.
+function Games({ state }: { state: StudioState }) {
+  const [data, setData] = useState<GamesState | null>(null);
+  const [day, setDay] = useState(8);
+  const [err, setErr] = useState<string | null>(null);
+  const load = useCallback(() => studioApi.games().then(setData, (e: Error) => setErr(e.message)), []);
+  useEffect(() => { load(); }, [load]);
+  const game = data?.games.find((g) => g.day === day);
+  const plays = data?.plays[day] ?? [];
+  const me = state.friends.find((f) => f.tester);
+  return (
+    <section>
+      <div className="card muted">
+        A game window shows a five-letter word puzzle (6 guesses) when friends tap it. Finishing it opens the window
+        with one of three quotes, depending on how many guesses it took. The answer and quotes never reach anyone’s phone
+        before they’ve finished.
+        {data && data.games.length > 0 && <> Game windows: {data.games.map((g) => g.day).join(', ')}.</>}
+      </div>
+      {err && <div className="card warn">{err}</div>}
+      <div className="card">
+        <label className="field">Window
+          <select value={day} onChange={(e) => setDay(Number(e.target.value))}>
+            {DAYS.map((d) => <option key={d} value={d}>{d} December{data?.games.some((g) => g.day === d) ? ' · game' : ''}</option>)}
+          </select>
+        </label>
+        {data && <GameForm key={day + (game?.updated_at ?? '')} day={day} game={game} played={plays.filter((p) => !p.tester).length} onSaved={load} />}
+      </div>
+      {game && (
+        <div className="card">
+          <h2>Who has played window {day}</h2>
+          {plays.length === 0 && <p className="muted">No one yet.</p>}
+          {plays.map((p) => (
+            <div key={p.six} className="row" style={{ justifyContent: 'space-between', padding: '6px 0' }}>
+              <span><b>{p.name}</b>{p.tester ? ' (you, not on the leaderboard)' : ''} · <span className="muted">{p.status === 'playing' ? `playing, ${p.guesses} guess${p.guesses === 1 ? '' : 'es'}` : p.status === 'won' ? `got it in ${p.guesses}` : 'didn’t get it'}</span></span>
+              <button className="b danger" onClick={async () => { if (confirm(`Clear ${p.name}’s guesses for window ${day}? They can play again from the start.`)) { await studioApi.resetPlay(day, p.six); load(); } }}>Reset</button>
+            </div>
+          ))}
+          {me && (
+            <p className="muted" style={{ marginTop: 10 }}>
+              Try it yourself before 7am: open your own link with <b>?date=2026-12-{String(day).padStart(2, '0')}</b> on the end (only works on your invite):
+              <span className="link" style={{ display: 'block', marginTop: 4 }}>{me.link}?date=2026-12-{String(day).padStart(2, '0')}</span>
+            </p>
+          )}
+        </div>
+      )}
+    </section>
+  );
+}
+
+function GameForm({ day, game, played, onSaved }: { day: number; game?: GamesState['games'][number]; played: number; onSaved: () => void }) {
+  const [answer, setAnswer] = useState(game?.answer ?? '');
+  const [best, setBest] = useState(game?.quote_best ?? '');
+  const [mid, setMid] = useState(game?.quote_mid ?? '');
+  const [cons, setCons] = useState(game?.quote_consolation ?? '');
+  const [status, setStatus] = useState<string | null>(null);
+  const changedAnswer = !!game && answer.trim().toLowerCase() !== game.answer;
+  const save = async () => {
+    if (changedAnswer && played > 0 && !confirm(`${played} friend(s) have already played with “${game!.answer.toUpperCase()}”. Change the answer anyway? Their earlier guesses will be marked against the new word.`)) return;
+    setStatus('Saving…');
+    try { await studioApi.saveGame(day, { answer, quote_best: best, quote_mid: mid, quote_consolation: cons }); setStatus('Saved'); onSaved(); } catch (e) { setStatus((e as Error).message); }
+  };
+  const remove = async () => {
+    if (!confirm(`Make window ${day} a normal quote window again? (Guesses already made are kept, in case you change your mind.)`)) return;
+    await studioApi.deleteGame(day); onSaved();
+  };
+  const box = (label: string, v: string, set: (s: string) => void) => (
+    <label className="field">{label}
+      <textarea value={v} onChange={(e) => { set(e.target.value); setStatus(null); }} maxLength={600} />
+    </label>
+  );
+  return (
+    <>
+      <label className="field">The word (5 letters)
+        <input value={answer} onChange={(e) => { setAnswer(e.target.value.replace(/[^a-zA-Z]/g, '').slice(0, 5)); setStatus(null); }}
+          style={{ textTransform: 'uppercase', letterSpacing: '.2em', maxWidth: 200, fontSize: 22 }} autoCapitalize="characters" autoComplete="off" spellCheck={false} />
+      </label>
+      {box('Quote for getting it in 1–3 guesses', best, setBest)}
+      {box('Quote for 4–5 guesses', mid, setMid)}
+      {box('Quote for 6 guesses or not getting it', cons, setCons)}
+      <div className="row" style={{ justifyContent: 'space-between' }}>
+        <span className="muted">{status ?? (game ? `Window ${day} is a game.` : `Window ${day} is a normal quote window. Save to make it a game.`)}</span>
+        <div className="row">
+          {game && <button className="b danger" onClick={remove}>Make it a normal window</button>}
+          <button className="b" disabled={answer.length !== 5} onClick={save}>{game ? 'Save' : `Make window ${day} a game`}</button>
+        </div>
+      </div>
+    </>
   );
 }
