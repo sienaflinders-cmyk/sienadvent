@@ -8,3 +8,7 @@
 .tw{animation:twk 2.6s ease-in-out infinite}@keyframes twk{50%{opacity:.25}}
 .sheet{animation:rise .55s cubic-bezier(.3,1.25,.5,1)}@keyframes rise{from{transform:translateY(60px);opacity:0}}
 .toast{animation:rise .35s ease-out}
+
+/* While a game window is open it covers everything: stop drawing and animating the house behind it. */
+.stage.gaming>:not(.game){visibility:hidden}
+.stage.gaming>:not(.game),.stage.gaming>:not(.game) *{animation-play-state:paused!important}

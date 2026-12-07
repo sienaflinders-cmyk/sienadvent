@@ -173,16 +173,19 @@ export default function Calendar({ name, openDay, tod, weather, intro, onIntroDo
   const lastIntro = bi === INTRO_TEXT.length - 1;
   const sky = SKY[tod];
   const c = camera.cam;
+  // Only show a window as opened if its day has really come. (A phone can remember
+  // opening a future window from testing with the test clock or ?date=.)
+  const shown = Object.fromEntries(Object.entries(opened).filter(([d, v]) => v && Number(d) <= openDay));
 
   return (
     <div style={{ width: '100vw', height: '100dvh', overflow: 'clip', background: sky, transition: 'background 1.2s' }}>
-      <div className="stage" style={{ width: 390, height, transform: `scale(${k})`, background: sky, transition: 'background 1.2s' }}>
+      <div className={'stage' + (gameDay !== null ? ' gaming' : '')} style={{ width: 390, height, transform: `scale(${k})`, background: sky, transition: 'background 1.2s' }}>
         <Sky tod={tod} />
         <div style={{ position: 'absolute', inset: 0, touchAction: 'none', cursor: 'grab' }} {...camera.handlers}>
           <div style={{ position: 'absolute', left: 0, top: 0, width: 600, height: 860, transformOrigin: '0 0', transform: camTransform(c), transition: c.tr }}>
             <Ground spill={doorOpen ? 0.7 : 0} />
             <div style={{ position: 'absolute', left: 0, top: 0 }}>
-              <House today={today} opened={opened} wig={wig} doorOpen={doorOpen} chrOut={chrOut} pose={pose} onPick={pick} onDoor={() => { if (!camera.wasDrag() && seq === 'idle') arrive(); }} />
+              <House today={today} opened={shown} wig={wig} doorOpen={doorOpen} chrOut={chrOut} pose={pose} onPick={pick} onDoor={() => { if (!camera.wasDrag() && seq === 'idle') arrive(); }} />
             </div>
           </div>
         </div>

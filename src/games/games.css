@@ -18,13 +18,18 @@
 .wg-tile.y{background:var(--gold);border-color:var(--gold);color:var(--ink)}
 .wg-tile.x{background:var(--sage);border-color:var(--sage);color:var(--cocoa)}
 .wg-tile.flip{animation:wg-flip .5s ease both}
+/* Sent, waiting for the Worker: the row starts turning at once. */
+.wg-row.checking .wg-tile{border-color:var(--ink);animation:wg-wait .6s ease-in-out infinite alternate}
+@keyframes wg-wait{to{transform:rotateX(55deg)}}
 @keyframes wg-flip{0%{transform:rotateX(0);background:var(--snow);border-color:var(--ink);color:var(--ink)}49%{background:var(--snow);border-color:var(--ink);color:var(--ink)}50%{transform:rotateX(90deg)}100%{transform:rotateX(0)}}
 
 /* Our own keyboard */
 .wg-keys{margin-top:auto;width:100%;display:flex;flex-direction:column;gap:7px}
 .wg-krow{display:flex;justify-content:center;gap:5px}
 .wg-key{flex:0 0 31px;height:52px;padding:0;border:2px solid var(--forest);border-radius:10px;background:var(--snow);color:var(--forest);font:800 16px var(--font-ui);cursor:pointer;display:flex;align-items:center;justify-content:center;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
-.wg-key:active{transform:translateY(1px)}
+.wg-key{user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;transition:none}
+.wg-key.down{transform:scale(.9);background:var(--sage);color:var(--forest)}
+.wg-key.g.down{background:var(--forest);color:var(--snow);filter:brightness(1.15)}
 .wg-key.wide{flex:0 0 50px;font-size:13px}
 .wg-key.g{background:var(--forest);color:var(--snow)}
 .wg-key.y{background:var(--gold);border-color:var(--gold);color:var(--ink)}
@@ -52,4 +57,5 @@
 .game-score{font-family:var(--font-hand);font-size:20px}
 .game-time{font-size:13px;color:var(--cocoa);font-variant-numeric:tabular-nums}
 
-@media (prefers-reduced-motion:reduce){.wg-tile.flip,.wg-tile.typed,.wg-row.shake{animation:none}}
+@media (prefers-reduced-motion:reduce){.wg-tile.flip,.wg-tile.typed,.wg-row.shake,.wg-row.checking .wg-tile{animation:none}}
+.wg-grid,.wg-keys{-webkit-user-select:none;user-select:none}
