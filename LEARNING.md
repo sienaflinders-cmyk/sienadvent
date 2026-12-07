@@ -50,3 +50,9 @@ One line per new idea, in plain English.
 - **Automatic deploys (Workers Builds):** Cloudflare watches GitHub; every push to `main` builds the app and deploys it, so the iPad-and-push routine never needs my Mac's terminal for deploying.
 - **Launch checklist:** writing the steps down (LAUNCH.md) before the big moment means 07:00 is just ticking boxes, not remembering.
 - **Eventually consistent lists:** KV's list of keys can lag a minute behind a new save, so Studio now shows a just-added friend straight from the save's reply instead of waiting for the list.
+- **D1:** Cloudflare's free little SQL database. KV is great for "look up one thing by name"; D1 is better when I need to sort and count (like a leaderboard) or update a row safely.
+- **Migrations:** the database's tables are written down as a file (`migrations/0001_games.sql`) and "applied", so the local copy and the real one always have the same shape.
+- **Server decides:** the answer, the word list and the colours all live on the Worker; the phone only sends a guess and draws what comes back, so nobody can peek at the answer in the page code.
+- **Safe double-tap:** a guess is only saved if the board still has the number of guesses the phone saw, so tapping Enter twice can't count one guess twice.
+- **Feature switch by data:** window 8 only becomes a game once Studio saves a game for it; with nothing saved, it's a normal quote window, so there's always a safe fallback.
+- **Testing with ?date=:** my own link plus `?date=2026-12-08` pretends it's that day, but only for my tester invite, so friends can't use it to peek ahead.

@@ -67,5 +67,11 @@ Unlock logic around 07:00 London (mocked clock, incl. GMT) · picker never repea
 - `shared/content.ts` imports content JSON (never friends.json).
 - If the dev page is blank: `rm -rf node_modules/.vite` and restart the dev server.
 
+## Game windows (7 Dec)
+- D1 `sienadvent` (binding `DB`, id 02ee93d0-c2f5-4715-a796-374b4eeff1fb), tables in `migrations/` (apply: `npx wrangler d1 migrations apply sienadvent --remote`). `games` (day, kind, answer, 3 tier quotes) edited in Studio → Games; `plays` (day, six, guesses JSON, status, finished_at; tester plays kept off the leaderboard).
+- Worker: `worker/games/` (kinds.ts = game kinds + word list words5.ts from SCOWL, licence alongside; store.ts = D1 + memory store for tests; api.ts = /api/game/:n, /guess, /leaderboard, and the /api/day gate). `/api/day/n` for a game day: 403 {game} until the friend finishes, then the tier quote (1–3 best, 4–5 mid, 6/lost consolation; empty tier → KV quote). `/api/today` lists `games`.
+- App: `src/games/` (GameScreen shell, WordGame grid + own keyboard, games.css). Calendar `gameDays` prop: tapping a game window opens GameScreen; its "Open window" runs the unchanged `openWindow`. `src/apiFetch.ts` forwards `?date=` as header `X-Sienadvent-Date`, honoured for tester invites only.
+- New puzzle kind later: add to `KINDS` (worker) + a component in src/games, pick it in Studio.
+
 ## Status
-- [x] a scaffold · [x] b house + Siena · [x] c arrival, bubbles, camera, sky/weather (look-only URL params ?tod ?weather ?intro=always|never) · [x] d windows/opening/reveal · [x] e Worker API + KV + tests · [x] f invites + PWA · [x] g Studio (password lock) · [x] h final deploy + LAUNCH.md (Kako checklist, Thu 07:00 list, Workers Builds steps, puzzle notes)
+- [x] a scaffold · [x] b house + Siena · [x] c arrival, bubbles, camera, sky/weather (look-only URL params ?tod ?weather ?intro=always|never) · [x] d windows/opening/reveal · [x] e Worker API + KV + tests · [x] f invites + PWA · [x] g Studio (password lock) · [x] h final deploy + LAUNCH.md (Kako checklist, Thu 07:00 list, Workers Builds steps, puzzle notes) · [x] game slot + day-8 word game (D1, Studio Games tab)
