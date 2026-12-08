@@ -17,8 +17,8 @@ const PHONES = { '375 (small iPhone)': [375, 667], '430 (big iPhone)': [430, 932
 function Preview() {
   const [q, setQ] = useState<keyof typeof QUOTES>('short');
   const [phone, setPhone] = useState<keyof typeof PHONES>('375 (small iPhone)');
-  const [speed, setSpeed] = useState(1);
-  const [bounce, setBounce] = useState(1);
+  const [speed, setSpeed] = useState(0.6);
+  const [bounce, setBounce] = useState(0.65);
   const [opened, setOpened] = useState(false);
   const [rm, setRm] = useState(false);
   const [run, setRun] = useState(0);

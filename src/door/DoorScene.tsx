@@ -20,9 +20,9 @@ export type DoorSceneProps = {
   height: number;
   /** Already opened before: show the finished picture straight away. */
   opened?: boolean;
-  /** 1 = normal; 2 = twice as fast. */
+  /** 1 = normal; 2 = twice as fast. Siena's pick: 0.6. */
   speed?: number;
-  /** 0 = no overshoot, 1 = normal, 2 = extra springy. */
+  /** 0 = no overshoot, 1 = normal, 2 = extra springy. Siena's pick: 0.65. */
   bounce?: number;
   label?: string;
   onDone?: () => void;
@@ -76,7 +76,7 @@ function Sparkle({ style, fill, stroke }: { style: CSSProperties; fill: string; 
   );
 }
 
-function Scene({ quote, width, height, opened = false, speed = 1, bounce = 1, label, onDone, bottomSpace = 92, simulateReducedMotion = false, holdPlay = false }: DoorSceneProps) {
+function Scene({ quote, width, height, opened = false, speed = 0.6, bounce = 0.65, label, onDone, bottomSpace = 92, simulateReducedMotion = false, holdPlay = false }: DoorSceneProps) {
   const [mode, setMode] = useState<Mode>(opened ? 'final' : 'pre');
   const started = useRef(false);
   const done = useRef(onDone);
@@ -129,12 +129,40 @@ function Scene({ quote, width, height, opened = false, speed = 1, bounce = 1, la
 
       {/* The wall, the doorway and the snow: drawn once, never animated. */}
       <svg className="dc-wall" width={width} height={height} viewBox={`0 0 ${width} ${height}`} aria-hidden="true">
-        <rect x="-4" y={L.doorTop - 70} width={width + 8} height={height} fill="#D9A5A0" stroke="#2E2724" strokeWidth="2.6" />
-        <path d={`M-4 ${L.doorBottom + 4} Q ${width * 0.3} ${L.doorBottom - 2} ${width / 2} ${L.doorBottom + 3} T ${width + 4} ${L.doorBottom + 1} V ${height + 4} H -4 Z`} fill="#FFFDF8" stroke="#2E2724" strokeWidth="2.6" strokeLinejoin="round" />
+        <g stroke="#2E2724" strokeWidth="2.6" strokeLinejoin="round">
+          {/* The house wall: straight along the bottom. */}
+          <rect x="-4" y={L.doorTop - 70} width={width + 8} height={L.doorBottom - L.doorTop + 70} fill="#D9A5A0" />
+          {/* Snowy ground with the pale sage band, as outside the house (Main.dc.html). */}
+          <path d={`M-4 ${L.doorBottom} H ${width + 4} V ${height + 4} H -4 Z`} fill="#FFFDF8" />
+          <path d={`M-4 ${L.doorBottom + 46} C ${width * 0.3} ${L.doorBottom + 34} ${width * 0.7} ${L.doorBottom + 58} ${width + 4} ${L.doorBottom + 42} V ${height + 4} H -4 Z`} fill="#EAEDE5" stroke="none" />
+          {/* Warm light spilling out of the open door onto the snow. */}
+          <ellipse className="dc-spill" cx={width / 2} cy={L.doorBottom + 10} rx={DOOR_W * 0.62} ry="9" fill="#D9BE91" stroke="none" />
+          {/* Door step. */}
+          <path d={`M${L.doorLeft - 16} ${L.doorBottom} H ${L.doorLeft + DOOR_W + 16} V ${L.doorBottom + 7} H ${L.doorLeft - 16} Z`} fill="#EAEDE5" strokeWidth="2.2" />
+        </g>
       </svg>
 
       {/* Inside the house, seen through the doorway. Siena lives in here (clipped to the doorway). */}
       <div className="dc-hole" style={{ left: L.doorLeft, top: L.doorTop, width: DOOR_W, height: DOOR_H, borderRadius: `${DOOR_W / 2}px ${DOOR_W / 2}px 0 0` }}>
+        <svg className="dc-room" width={DOOR_W} height={DOOR_H} viewBox={`0 0 ${DOOR_W} ${DOOR_H}`} aria-hidden="true">
+          <defs>
+            <linearGradient id="dc-wallg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#3E302B" /><stop offset="1" stopColor="#5E4840" /></linearGradient>
+            <linearGradient id="dc-floorg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#5A4032" /><stop offset="1" stopColor="#8A6142" /></linearGradient>
+            <radialGradient id="dc-shade" cx="50%" cy="100%" r="85%"><stop offset=".35" stopColor="#2E2724" stopOpacity="0" /><stop offset="1" stopColor="#2E2724" stopOpacity=".55" /></radialGradient>
+          </defs>
+          {/* back wall, a little picture on it, skirting board */}
+          <rect width={DOOR_W} height={DOOR_H * 0.74} fill="url(#dc-wallg)" />
+          <rect x={DOOR_W * 0.74} y={DOOR_H * 0.33} width="22" height="18" fill="#B9C9B4" stroke="#2E2724" strokeWidth="2" opacity=".55" />
+          <rect x={DOOR_W * 0.74} y={DOOR_H * 0.33} width="22" height="18" fill="none" stroke="#B98555" strokeWidth="3" opacity=".7" />
+          {/* floorboards running back into the room */}
+          <path d={`M0 ${DOOR_H * 0.74} H ${DOOR_W} V ${DOOR_H} H 0 Z`} fill="url(#dc-floorg)" />
+          <g stroke="#2E2724" strokeWidth="1.2" opacity=".35">
+            {[-0.5, -0.17, 0.17, 0.5].map((f) => <path key={f} d={`M${DOOR_W / 2 + f * DOOR_W * 0.5} ${DOOR_H * 0.74} L ${DOOR_W / 2 + f * DOOR_W * 1.3} ${DOOR_H}`} />)}
+          </g>
+          <path d={`M0 ${DOOR_H * 0.74} H ${DOOR_W}`} stroke="#2E2724" strokeWidth="3" opacity=".6" />
+          {/* darker towards the edges and the top, so it reads as a room going back */}
+          <rect width={DOOR_W} height={DOOR_H} fill="url(#dc-shade)" />
+        </svg>
         <div className="dc-chr" style={{ left: DOOR_W / 2 - SIENA_W / 2, top: L.headTop - L.doorTop }}>
           <div className="dc-chr-in">
             <Siena pose="welcome" animate width={SIENA_W} />

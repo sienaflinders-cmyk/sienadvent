@@ -2,11 +2,12 @@
    animations, which play FROM other states (fill-mode: backwards), so nothing
    jumps at the end and a failed animation still leaves the finished picture.
    Only transform and opacity move. --s = time scale (1 normal), --b = bounce (0–2). */
-.dc{position:relative;overflow:clip;background:var(--cream);font-family:var(--font-ui);color:var(--ink);--s:1;--b:1}
+.dc{position:relative;overflow:clip;background:var(--cream);font-family:var(--font-ui);color:var(--ink);--s:1.6667;--b:.65}
 .dc>*{position:absolute}
 .dc-label{left:22px;top:22px;font-weight:800;font-size:13px;letter-spacing:.06em;text-transform:uppercase;color:var(--cocoa);z-index:6}
 .dc-wall{left:0;top:0;z-index:1}
-.dc-hole{z-index:2;overflow:hidden;background:linear-gradient(#D9BE91,#C9A97E 70%,#B98555)}
+.dc-hole{z-index:2;overflow:hidden;background:#3E302B}
+.dc-room{position:absolute;left:0;top:0}
 .dc-chr{position:absolute;z-index:1}
 .dc-chr-in{transform-origin:50% 100%}
 .dc-frame{z-index:3}
@@ -24,6 +25,12 @@
 .dc-spark{position:absolute;pointer-events:none;animation:dc-tw 1.8s ease-in-out calc(var(--i) * .3s) infinite alternate}
 @keyframes dc-tw{to{transform:scale(.7) rotate(18deg);opacity:.75}}
 .dc-plain{position:static;padding:40px 24px;font:24px/1.3 var(--font-hand);text-align:center}
+
+/* The light on the snow appears as the door opens. */
+.dc-spill{opacity:.85}
+.dc-pre .dc-spill{opacity:0}
+.dc-play .dc-spill{animation:dc-light calc(.7s * var(--s)) ease-out calc(.4s * var(--s)) backwards}
+@keyframes dc-light{from{opacity:0}}
 
 /* Waiting for the font: everything in its starting state (same as the first animation frame). */
 .dc-pre .dc-door{transform:rotateY(0)}
