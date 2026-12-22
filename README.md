@@ -25,4 +25,4 @@ one window opens every morning at 7am (3rd → 25th dec), and behind each one is
 
 this is a private little project for my friends, so the links aren't public. thanks for looking anyway ✨
 
-made with love (and a lot of tea) by siena x
+made with love (and an opportunity to harras my friends) by siena x
